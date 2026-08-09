@@ -15,6 +15,7 @@ import '../services/track_analyzer.dart';
 import '../services/track_editor.dart';
 import '../state/app_state.dart';
 import '../utils/format_utils.dart';
+import '../utils/geo_utils.dart';
 
 class TrackEditorScreen extends StatefulWidget {
   final String trackId;
@@ -27,6 +28,7 @@ class TrackEditorScreen extends StatefulWidget {
 
 class _TrackEditorScreenState extends State<TrackEditorScreen> {
   RangeValues? _selectedRange;
+  int? _highlightedIndex;
 
   RangeValues _rangeFor(int pointCount) {
     final maxIndex = (pointCount - 1).toDouble();
@@ -83,7 +85,10 @@ class _TrackEditorScreenState extends State<TrackEditorScreen> {
             onPressed: appState.canUndo(track.id)
                 ? () {
                     appState.undo(track.id);
-                    setState(() => _selectedRange = null);
+                    setState(() {
+                      _selectedRange = null;
+                      _highlightedIndex = null;
+                    });
                   }
                 : null,
           ),
@@ -106,12 +111,19 @@ class _TrackEditorScreenState extends State<TrackEditorScreen> {
                     anomalyIndices: analysis.anomalyIndices,
                     startIndex: startIndex,
                     endIndex: endIndex,
+                    highlightedIndex: _highlightedIndex,
+                    onPointSelected: (i) => setState(() => _highlightedIndex = i),
                   ),
                 ),
                 if (points.length > 2)
                   Expanded(
                     flex: 2,
-                    child: _SpeedChart(metrics: analysis.metrics, anomalyIndices: analysis.anomalyIndices),
+                    child: _SpeedChart(
+                      metrics: analysis.metrics,
+                      anomalyIndices: analysis.anomalyIndices,
+                      highlightedIndex: _highlightedIndex,
+                      onPointSelected: (i) => setState(() => _highlightedIndex = i),
+                    ),
                   ),
                 _EditorControls(
                   track: track,
@@ -119,7 +131,10 @@ class _TrackEditorScreenState extends State<TrackEditorScreen> {
                   analysis: analysis,
                   range: range ?? const RangeValues(0, 0),
                   onRangeChanged: (v) => setState(() => _selectedRange = v),
-                  onAfterEdit: () => setState(() => _selectedRange = null),
+                  onAfterEdit: () => setState(() {
+                    _selectedRange = null;
+                    _highlightedIndex = null;
+                  }),
                 ),
               ],
             ),
@@ -188,23 +203,44 @@ class _TrackMap extends StatelessWidget {
   final List<int> anomalyIndices;
   final int startIndex;
   final int endIndex;
+  final int? highlightedIndex;
+  final ValueChanged<int>? onPointSelected;
 
   const _TrackMap({
     required this.points,
     required this.anomalyIndices,
     required this.startIndex,
     required this.endIndex,
+    this.highlightedIndex,
+    this.onPointSelected,
   });
+
+  int _nearestPointIndex(LatLng tapped) {
+    var bestIndex = 0;
+    var bestDistance = double.infinity;
+    for (var i = 0; i < points.length; i++) {
+      final d = haversineMeters(points[i].lat, points[i].lon, tapped.latitude, tapped.longitude);
+      if (d < bestDistance) {
+        bestDistance = d;
+        bestIndex = i;
+      }
+    }
+    return bestIndex;
+  }
 
   @override
   Widget build(BuildContext context) {
     final latLngs = [for (final p in points) LatLng(p.lat, p.lon)];
     final selectedLatLngs = latLngs.sublist(startIndex, endIndex + 1);
     final bounds = LatLngBounds.fromPoints(latLngs);
+    final highlighted = highlightedIndex;
 
     return FlutterMap(
       options: MapOptions(
         initialCameraFit: CameraFit.bounds(bounds: bounds, padding: const EdgeInsets.all(24)),
+        onTap: onPointSelected == null
+            ? null
+            : (_, point) => onPointSelected!(_nearestPointIndex(point)),
       ),
       children: [
         TileLayer(
@@ -219,6 +255,16 @@ class _TrackMap extends StatelessWidget {
           for (final i in anomalyIndices)
             CircleMarker(point: latLngs[i], radius: 5, color: Colors.red),
         ]),
+        if (highlighted != null && highlighted >= 0 && highlighted < latLngs.length)
+          CircleLayer(circles: [
+            CircleMarker(
+              point: latLngs[highlighted],
+              radius: 9,
+              color: Colors.orange,
+              borderColor: Colors.white,
+              borderStrokeWidth: 2,
+            ),
+          ]),
       ],
     );
   }
@@ -227,8 +273,15 @@ class _TrackMap extends StatelessWidget {
 class _SpeedChart extends StatelessWidget {
   final List<PointMetric> metrics;
   final List<int> anomalyIndices;
+  final int? highlightedIndex;
+  final ValueChanged<int>? onPointSelected;
 
-  const _SpeedChart({required this.metrics, required this.anomalyIndices});
+  const _SpeedChart({
+    required this.metrics,
+    required this.anomalyIndices,
+    this.highlightedIndex,
+    this.onPointSelected,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -240,6 +293,7 @@ class _SpeedChart extends StatelessWidget {
     if (spots.isEmpty) {
       return const Center(child: Text('Hız grafiği için zaman damgası gerekli.'));
     }
+    final highlighted = highlightedIndex;
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 12, 16, 4),
       child: LineChart(
@@ -252,7 +306,33 @@ class _SpeedChart extends StatelessWidget {
           ),
           gridData: const FlGridData(show: true, drawVerticalLine: false),
           borderData: FlBorderData(show: false),
-          lineTouchData: const LineTouchData(enabled: true),
+          lineTouchData: LineTouchData(
+            enabled: true,
+            touchCallback: onPointSelected == null
+                ? null
+                : (event, response) {
+                    final isDragOrTap = event is FlTapUpEvent ||
+                        event is FlPanUpdateEvent ||
+                        event is FlPanDownEvent ||
+                        event is FlLongPressMoveUpdate;
+                    final touchedSpots = response?.lineBarSpots;
+                    if (isDragOrTap && touchedSpots != null && touchedSpots.isNotEmpty) {
+                      onPointSelected!(touchedSpots.first.x.round());
+                    }
+                  },
+          ),
+          extraLinesData: highlighted == null
+              ? const ExtraLinesData()
+              : ExtraLinesData(
+                  verticalLines: [
+                    VerticalLine(
+                      x: highlighted.toDouble(),
+                      color: Colors.orange,
+                      strokeWidth: 2,
+                      dashArray: [4, 3],
+                    ),
+                  ],
+                ),
           lineBarsData: [
             LineChartBarData(
               spots: spots,
