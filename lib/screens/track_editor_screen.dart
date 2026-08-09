@@ -362,8 +362,11 @@ class _EditorControls extends StatelessWidget {
                   onPressed: analysis.stats.anomalyCount == 0
                       ? null
                       : () {
-                          final edited = TrackEditor.removeIndices(track, analysis.anomalyIndices);
-                          appState.updateTrackPoints(track.id, edited.points);
+                          final cleaned = TrackEditor.removeAllAnomalies(
+                            track,
+                            speedThresholdKmh: appState.anomalySpeedThresholdKmh,
+                          );
+                          appState.updateTrackPoints(track.id, cleaned.points);
                           onAfterEdit();
                         },
                 ),

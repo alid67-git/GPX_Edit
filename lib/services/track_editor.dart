@@ -1,5 +1,6 @@
 import '../models/gpx_point.dart';
 import '../models/gpx_track.dart';
+import 'track_analyzer.dart';
 
 /// Pure editing operations on [GpxTrack]s: trimming, deleting a range of
 /// points, dropping specific (e.g. anomalous) points, and merging several
@@ -35,6 +36,25 @@ class TrackEditor {
         if (!toRemove.contains(i)) track.points[i],
     ];
     return track.copyWith(points: points);
+  }
+
+  /// Repeatedly detects and removes anomalous points until none remain (or
+  /// [maxPasses] is hit). Removing one glitch's points can leave its former
+  /// neighbours reconnected by a new, still-implausible jump — e.g. a
+  /// second nearby glitch, or a genuinely large gap — so a single removal
+  /// pass doesn't always fully clean a track.
+  static GpxTrack removeAllAnomalies(
+    GpxTrack track, {
+    double speedThresholdKmh = kDefaultAnomalySpeedThresholdKmh,
+    int maxPasses = 25,
+  }) {
+    var cleaned = track;
+    for (var i = 0; i < maxPasses; i++) {
+      final analysis = TrackAnalyzer.analyze(cleaned, speedThresholdKmh: speedThresholdKmh);
+      if (analysis.anomalyIndices.isEmpty) break;
+      cleaned = removeIndices(cleaned, analysis.anomalyIndices);
+    }
+    return cleaned;
   }
 
   /// Splits a track into two independent tracks at [index]: points

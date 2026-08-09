@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpx_edit_app/models/gpx_point.dart';
 import 'package:gpx_edit_app/models/gpx_track.dart';
+import 'package:gpx_edit_app/services/track_analyzer.dart';
 import 'package:gpx_edit_app/services/track_editor.dart';
 
 GpxTrack _trackOfLength(int n, {String name = 't', DateTime? start}) {
@@ -50,6 +51,68 @@ void main() {
       final track = _trackOfLength(5); // lats 0..4
       final result = TrackEditor.removeIndices(track, [0, 2, 4]);
       expect(result.points.map((p) => p.lat), [1.0, 3.0]);
+    });
+  });
+
+  group('TrackEditor.removeAllAnomalies', () {
+    test('a single glitch converges in one pass', () {
+      final points = [
+        GpxPoint(lat: 41.0000, lon: 29.0000, time: DateTime.parse('2026-01-01T08:00:00Z')),
+        GpxPoint(lat: 41.0010, lon: 29.0005, time: DateTime.parse('2026-01-01T08:00:30Z')),
+        // Teleports to Paris and back — a classic "device briefly reported
+        // a plane's position" glitch.
+        GpxPoint(lat: 48.8566, lon: 2.3522, time: DateTime.parse('2026-01-01T08:01:00Z')),
+        GpxPoint(lat: 41.0020, lon: 29.0010, time: DateTime.parse('2026-01-01T08:01:30Z')),
+        GpxPoint(lat: 41.0030, lon: 29.0015, time: DateTime.parse('2026-01-01T08:02:00Z')),
+      ];
+      final track = GpxTrack(name: 't', sourceFileName: 'f.gpx', points: points);
+
+      final cleaned = TrackEditor.removeAllAnomalies(track);
+
+      // Both the jump into Paris and the jump back out are flagged and
+      // removed together in the first pass.
+      expect(cleaned.points.map((p) => p.lat), [41.0000, 41.0010, 41.0030]);
+      expect(TrackAnalyzer.analyze(cleaned).anomalyIndices, isEmpty);
+    });
+
+    test('keeps re-analyzing when a removal exposes a new jump', () {
+      // P2 sits far away with a timestamp *before* P1's (e.g. two source
+      // files concatenated out of order). Only P1->P2 and P3->P4 are
+      // implausible on the first pass; P2->P3 looks like a normal short
+      // hop, so P3 survives pass 1. Only once P2 is gone does P1->P3 (also
+      // out of time order) become visible as a new anomaly.
+      final points = [
+        GpxPoint(lat: 0, lon: 0, time: DateTime.parse('2026-01-01T00:01:40Z')), // t=100
+        GpxPoint(lat: 0, lon: 0.0001, time: DateTime.parse('2026-01-01T00:01:50Z')), // t=110
+        GpxPoint(lat: 50, lon: 50, time: DateTime.parse('2026-01-01T00:01:30Z')), // t=90
+        GpxPoint(lat: 50, lon: 50.0001, time: DateTime.parse('2026-01-01T00:01:35Z')), // t=95
+        GpxPoint(lat: 0, lon: 0.0002, time: DateTime.parse('2026-01-01T00:02:00Z')), // t=120
+      ];
+      final track = GpxTrack(name: 't', sourceFileName: 'f.gpx', points: points);
+
+      // A single removal pass leaves a residual anomaly (P1 -> P3).
+      final firstPassOnly = TrackEditor.removeIndices(
+        track,
+        TrackAnalyzer.analyze(track).anomalyIndices,
+      );
+      expect(TrackAnalyzer.analyze(firstPassOnly).anomalyIndices, isNotEmpty);
+
+      // removeAllAnomalies keeps going until the track is actually clean.
+      final cleaned = TrackEditor.removeAllAnomalies(track);
+      expect(cleaned.points.map((p) => p.lat), [0.0, 0.0]);
+      expect(TrackAnalyzer.analyze(cleaned).anomalyIndices, isEmpty);
+    });
+
+    test('is a no-op on a track with no anomalies', () {
+      final points = [
+        GpxPoint(lat: 41.0000, lon: 29.0000, time: DateTime.parse('2026-01-01T08:00:00Z')),
+        GpxPoint(lat: 41.0001, lon: 29.0000, time: DateTime.parse('2026-01-01T08:00:30Z')),
+      ];
+      final track = GpxTrack(name: 't', sourceFileName: 'f.gpx', points: points);
+
+      final cleaned = TrackEditor.removeAllAnomalies(track);
+
+      expect(cleaned.points.length, 2);
     });
   });
 
