@@ -1,0 +1,390 @@
+import 'dart:io';
+
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../models/gpx_point.dart';
+import '../models/gpx_track.dart';
+import '../services/gpx_writer.dart';
+import '../services/track_analyzer.dart';
+import '../services/track_editor.dart';
+import '../state/app_state.dart';
+import '../utils/format_utils.dart';
+
+class TrackEditorScreen extends StatefulWidget {
+  final String trackId;
+
+  const TrackEditorScreen({super.key, required this.trackId});
+
+  @override
+  State<TrackEditorScreen> createState() => _TrackEditorScreenState();
+}
+
+class _TrackEditorScreenState extends State<TrackEditorScreen> {
+  RangeValues? _selectedRange;
+
+  RangeValues _rangeFor(int pointCount) {
+    final maxIndex = (pointCount - 1).toDouble();
+    final current = _selectedRange;
+    if (current == null || current.end > maxIndex) {
+      return RangeValues(0, maxIndex);
+    }
+    return current;
+  }
+
+  Future<void> _export(GpxTrack track) async {
+    final xml = GpxWriter.writeSingle(track);
+    final safeName = track.name.replaceAll(RegExp(r'[^\w\- ]+'), '_').trim();
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/${safeName.isEmpty ? 'track' : safeName}.gpx');
+    await file.writeAsString(xml);
+    await Share.shareXFiles(
+      [XFile(file.path, mimeType: 'application/gpx+xml')],
+      text: track.name,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appState = context.watch<AppState>();
+    final trackExists = appState.tracks.any((t) => t.id == widget.trackId);
+    if (!trackExists) {
+      // The track was deleted (e.g. from the home screen list) while this
+      // screen was open.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (Navigator.canPop(context)) Navigator.pop(context);
+      });
+      return const Scaffold(body: SizedBox.shrink());
+    }
+
+    final track = appState.trackById(widget.trackId);
+    final points = track.points;
+    final analysis = TrackAnalyzer.analyze(track, speedThresholdKmh: appState.anomalySpeedThresholdKmh);
+    final range = points.length > 1 ? _rangeFor(points.length) : null;
+    final startIndex = range?.start.round() ?? 0;
+    final endIndex = range?.end.round() ?? 0;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(track.name, overflow: TextOverflow.ellipsis),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.undo),
+            tooltip: 'Geri al',
+            onPressed: appState.canUndo(track.id)
+                ? () {
+                    appState.undo(track.id);
+                    setState(() => _selectedRange = null);
+                  }
+                : null,
+          ),
+          IconButton(
+            icon: const Icon(Icons.ios_share),
+            tooltip: 'GPX olarak dışa aktar / paylaş',
+            onPressed: points.isEmpty ? null : () => _export(track),
+          ),
+        ],
+      ),
+      body: points.isEmpty
+          ? const Center(child: Text('Bu izde hiç nokta kalmadı.'))
+          : Column(
+              children: [
+                _StatsBar(stats: analysis.stats),
+                Expanded(
+                  flex: 3,
+                  child: _TrackMap(
+                    points: points,
+                    anomalyIndices: analysis.anomalyIndices,
+                    startIndex: startIndex,
+                    endIndex: endIndex,
+                  ),
+                ),
+                if (points.length > 2)
+                  Expanded(
+                    flex: 2,
+                    child: _SpeedChart(metrics: analysis.metrics, anomalyIndices: analysis.anomalyIndices),
+                  ),
+                _EditorControls(
+                  track: track,
+                  appState: appState,
+                  analysis: analysis,
+                  range: range ?? const RangeValues(0, 0),
+                  onRangeChanged: (v) => setState(() => _selectedRange = v),
+                  onAfterEdit: () => setState(() => _selectedRange = null),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+class _StatsBar extends StatelessWidget {
+  final TrackStats stats;
+
+  const _StatsBar({required this.stats});
+
+  @override
+  Widget build(BuildContext context) {
+    final anomalyColor = stats.anomalyCount > 0 ? Colors.red : Colors.green;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 4,
+        children: [
+          _Stat(label: 'Mesafe', value: formatDistance(stats.totalDistanceMeters)),
+          _Stat(label: 'Süre', value: formatDuration(stats.totalDuration)),
+          _Stat(label: 'Ort. Hız', value: formatSpeed(stats.avgSpeedKmh)),
+          _Stat(label: 'Maks. Hız', value: formatSpeed(stats.maxSpeedKmh)),
+          _Stat(label: 'Nokta', value: '${stats.pointCount}'),
+          _Stat(
+            label: 'Anomali',
+            value: '${stats.anomalyCount}',
+            valueColor: anomalyColor,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color? valueColor;
+
+  const _Stat({required this.label, required this.value, this.valueColor});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.labelSmall),
+        Text(
+          value,
+          style: Theme.of(context)
+              .textTheme
+              .titleSmall
+              ?.copyWith(fontWeight: FontWeight.bold, color: valueColor),
+        ),
+      ],
+    );
+  }
+}
+
+class _TrackMap extends StatelessWidget {
+  final List<GpxPoint> points;
+  final List<int> anomalyIndices;
+  final int startIndex;
+  final int endIndex;
+
+  const _TrackMap({
+    required this.points,
+    required this.anomalyIndices,
+    required this.startIndex,
+    required this.endIndex,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final latLngs = [for (final p in points) LatLng(p.lat, p.lon)];
+    final selectedLatLngs = latLngs.sublist(startIndex, endIndex + 1);
+    final bounds = LatLngBounds.fromPoints(latLngs);
+
+    return FlutterMap(
+      options: MapOptions(
+        initialCameraFit: CameraFit.bounds(bounds: bounds, padding: const EdgeInsets.all(24)),
+      ),
+      children: [
+        TileLayer(
+          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          userAgentPackageName: 'com.gpxedit.gpx_edit_app',
+        ),
+        PolylineLayer(polylines: [
+          Polyline(points: latLngs, strokeWidth: 3, color: Colors.blueGrey),
+          Polyline(points: selectedLatLngs, strokeWidth: 4, color: Colors.blue),
+        ]),
+        CircleLayer(circles: [
+          for (final i in anomalyIndices)
+            CircleMarker(point: latLngs[i], radius: 5, color: Colors.red),
+        ]),
+      ],
+    );
+  }
+}
+
+class _SpeedChart extends StatelessWidget {
+  final List<PointMetric> metrics;
+  final List<int> anomalyIndices;
+
+  const _SpeedChart({required this.metrics, required this.anomalyIndices});
+
+  @override
+  Widget build(BuildContext context) {
+    final anomalySet = anomalyIndices.toSet();
+    final spots = <FlSpot>[
+      for (final m in metrics)
+        if (m.speedKmh != null) FlSpot(m.index.toDouble(), m.speedKmh!),
+    ];
+    if (spots.isEmpty) {
+      return const Center(child: Text('Hız grafiği için zaman damgası gerekli.'));
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 12, 16, 4),
+      child: LineChart(
+        LineChartData(
+          titlesData: const FlTitlesData(
+            topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 40)),
+          ),
+          gridData: const FlGridData(show: true, drawVerticalLine: false),
+          borderData: FlBorderData(show: false),
+          lineTouchData: const LineTouchData(enabled: true),
+          lineBarsData: [
+            LineChartBarData(
+              spots: spots,
+              isCurved: false,
+              barWidth: 2,
+              color: Colors.blue,
+              dotData: FlDotData(
+                show: true,
+                getDotPainter: (spot, percent, bar, index) {
+                  final isAnomaly = anomalySet.contains(spot.x.round());
+                  return FlDotCirclePainter(
+                    radius: isAnomaly ? 4 : 1.5,
+                    color: isAnomaly ? Colors.red : Colors.blue,
+                  );
+                },
+              ),
+              belowBarData: BarAreaData(show: true, color: Colors.blue.withValues(alpha: 0.1)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EditorControls extends StatelessWidget {
+  final GpxTrack track;
+  final AppState appState;
+  final TrackAnalysis analysis;
+  final RangeValues range;
+  final ValueChanged<RangeValues> onRangeChanged;
+  final VoidCallback onAfterEdit;
+
+  const _EditorControls({
+    required this.track,
+    required this.appState,
+    required this.analysis,
+    required this.range,
+    required this.onRangeChanged,
+    required this.onAfterEdit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pointCount = track.points.length;
+    final maxIndex = (pointCount - 1).toDouble();
+    final canSelectRange = pointCount > 1;
+    final startIndex = range.start.round();
+    final endIndex = range.end.round();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (canSelectRange) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Seçili aralık: #$startIndex – #$endIndex (${endIndex - startIndex + 1} nokta)',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+            RangeSlider(
+              min: 0,
+              max: maxIndex,
+              divisions: maxIndex > 0 ? maxIndex.round() : null,
+              values: range,
+              labels: RangeLabels('#$startIndex', '#$endIndex'),
+              onChanged: onRangeChanged,
+            ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.content_cut),
+                  label: const Text('Bu Aralığı Sil'),
+                  onPressed: () {
+                    final edited = TrackEditor.deleteRange(track, startIndex, endIndex);
+                    appState.updateTrackPoints(track.id, edited.points);
+                    onAfterEdit();
+                  },
+                ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.crop),
+                  label: const Text('Sadece Bu Aralığı Tut'),
+                  onPressed: () {
+                    final edited = TrackEditor.keepRange(track, startIndex, endIndex);
+                    appState.updateTrackPoints(track.id, edited.points);
+                    onAfterEdit();
+                  },
+                ),
+              ],
+            ),
+            const Divider(height: 20),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.auto_fix_high),
+                  label: Text('Anomalileri Otomatik Kaldır (${analysis.stats.anomalyCount})'),
+                  onPressed: analysis.stats.anomalyCount == 0
+                      ? null
+                      : () {
+                          final edited = TrackEditor.removeIndices(track, analysis.anomalyIndices);
+                          appState.updateTrackPoints(track.id, edited.points);
+                          onAfterEdit();
+                        },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              const Icon(Icons.speed, size: 18),
+              const SizedBox(width: 8),
+              Text('Anomali hız eşiği: ${appState.anomalySpeedThresholdKmh.round()} km/s'),
+              Expanded(
+                child: Slider(
+                  min: 30,
+                  max: 400,
+                  divisions: 37,
+                  value: appState.anomalySpeedThresholdKmh,
+                  onChanged: (v) => appState.setAnomalyThreshold(v),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
