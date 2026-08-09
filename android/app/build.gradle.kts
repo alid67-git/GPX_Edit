@@ -1,5 +1,9 @@
 plugins {
     id("com.android.application")
+    // AGP is pinned below 9.0 (see settings.gradle.kts), so there is no
+    // built-in Kotlin support — the classic Kotlin Gradle Plugin must be
+    // applied explicitly to compile MainActivity.kt.
+    id("org.jetbrains.kotlin.android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
