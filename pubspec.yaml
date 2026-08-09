@@ -43,7 +43,7 @@ dependencies:
   # Elevation/speed charts
   fl_chart: ^0.69.2
   # File import/export
-  file_picker: ^8.1.6
+  file_picker: ^11.0.3
   share_plus: ^10.1.4
   # State management
   provider: ^6.1.2

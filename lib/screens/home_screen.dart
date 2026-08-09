@@ -23,7 +23,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool get _selectionMode => _selected.isNotEmpty;
 
   Future<void> _importFiles() async {
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['gpx'],
       allowMultiple: true,

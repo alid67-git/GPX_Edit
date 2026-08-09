@@ -6,10 +6,7 @@ plugins {
 
 android {
     namespace = "com.gpxedit.gpx_edit_app"
-    // flutter.compileSdkVersion lags behind what some plugins now require
-    // (e.g. flutter_plugin_android_lifecycle, pulled in by file_picker,
-    // needs compileSdk >= 36), so pin it explicitly instead.
-    compileSdk = 36
+    compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -23,7 +20,7 @@ android {
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
-        targetSdk = 36
+        targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
