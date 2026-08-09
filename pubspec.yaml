@@ -44,7 +44,6 @@ dependencies:
   fl_chart: ^0.69.2
   # File import/export
   file_picker: ^8.1.6
-  path_provider: ^2.1.5
   share_plus: ^10.1.4
   # State management
   provider: ^6.1.2

@@ -7,6 +7,19 @@ sağlayan bir Flutter uygulaması. Tek kod tabanından Android uygulaması olara
 derlenir; Flutter'ın doğası gereği iOS/masaüstü/web hedefleri de daha sonra
 `flutter create --platforms <hedef> .` ile kolayca eklenebilir.
 
+## Hemen dene
+
+Her push'ta GitHub Actions otomatik olarak derler:
+
+- **Android APK**: [Releases sayfasından "latest" derlemeyi indir](../../releases/latest)
+  (`app-release.apk`), telefonuna kopyala ve kur (bilinmeyen kaynaklardan
+  yükleme izni gerekebilir).
+- **Web (iPhone dahil)**: `https://<kullanıcı-adı>.github.io/GPX_Edit/`
+  adresinde canlı — Safari'de açıp "Ana Ekrana Ekle" ile bir uygulama
+  simgesi gibi kullanabilirsin. (İlk kurulumda depo ayarlarından
+  `Settings → Pages → Source: Deploy from a branch → gh-pages` seçilmesi
+  gerekir; bkz. aşağıdaki "Canlı yayına alma" bölümü.)
+
 ## Özellikler
 
 - **İçe aktarma**: Bir veya birden fazla `.gpx` dosyasını cihazdan seçip
@@ -85,9 +98,29 @@ anahtarı (keystore) ile derlemeniz gerekir — bkz.
 [Flutter: Android'de imzalama](https://docs.flutter.dev/deployment/android#signing-the-app).
 
 > Not: Bu geliştirme oturumunun çalıştığı konteynerde Android SDK'sı kurulu
-> değildi, bu yüzden APK derlemesi burada doğrulanamadı. Bunun yerine tüm iş
-> mantığı (`flutter analyze`, `flutter test`) buradan doğrulandı; APK
-> derlemesini Android SDK'sı kurulu bir makinede/CI'da çalıştırmanız yeterli.
+> değildi (kurumsal ağ politikası `dl.google.com`'u engelliyor), bu yüzden APK
+> derlemesi bu oturumda yerel olarak doğrulanamadı. Bunun yerine tüm iş
+> mantığı (`flutter analyze`, `flutter test`, `flutter build web`) buradan
+> doğrulandı; gerçek APK derlemesi aşağıdaki GitHub Actions workflow'u
+> tarafından (Android SDK'sı önceden kurulu GitHub runner'larında) yapılıyor.
+
+## Canlı yayına alma (GitHub Actions)
+
+`.github/workflows/build-and-release.yml`, `main` ve `claude/**` dallarına
+her push'ta otomatik olarak çalışır ve:
+
+1. `flutter analyze` + `flutter test` çalıştırır,
+2. `flutter build apk --release` ile APK'yı derleyip **`latest` etiketli bir
+   GitHub Release**'e ekler (indirme linki her zaman sabit kalır:
+   `Releases → latest → app-release.apk`),
+3. `flutter build web --release` ile web sürümünü derleyip `gh-pages`
+   dalına yayınlar.
+
+**Tek seferlik kurulum:** Web sürümünün bir adrese sahip olması için depo
+ayarlarından bir kere Pages'i açman gerekiyor (GitHub API üzerinden bu ayarı
+değiştirmek mümkün değil, elle yapılması gerekiyor):
+`Settings → Pages → Build and deployment → Source: Deploy from a branch →
+Branch: gh-pages / (root) → Save`. Bundan sonra her push'ta otomatik güncellenir.
 
 ## Anomali tespiti nasıl çalışıyor?
 

@@ -1,10 +1,10 @@
-import 'dart:io';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -40,11 +40,15 @@ class _TrackEditorScreenState extends State<TrackEditorScreen> {
   Future<void> _export(GpxTrack track) async {
     final xml = GpxWriter.writeSingle(track);
     final safeName = track.name.replaceAll(RegExp(r'[^\w\- ]+'), '_').trim();
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/${safeName.isEmpty ? 'track' : safeName}.gpx');
-    await file.writeAsString(xml);
+    final bytes = Uint8List.fromList(utf8.encode(xml));
     await Share.shareXFiles(
-      [XFile(file.path, mimeType: 'application/gpx+xml')],
+      [
+        XFile.fromData(
+          bytes,
+          mimeType: 'application/gpx+xml',
+          name: '${safeName.isEmpty ? 'track' : safeName}.gpx',
+        ),
+      ],
       text: track.name,
     );
   }
