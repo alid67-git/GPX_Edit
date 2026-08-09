@@ -33,13 +33,20 @@ jobs:
           flutter-version: '3.44.9'
           channel: stable
       - run: flutter pub get
+      - name: Read app version from pubspec.yaml
+        id: version
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version:[[:space:]]*//' | cut -d'+' -f1)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - run: flutter build apk --release
       - name: Publish GitHub Release with the APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: GPX Editör (son derleme)
+          name: GPX Editör v${{ steps.version.outputs.version }} (Beta)
           body: |
+            Sürüm: ${{ steps.version.outputs.version }}
+
             Bu, `${{ github.ref_name }}` dalındaki en güncel koddan otomatik olarak derlenmiş Android APK'sıdır (commit ${{ github.sha }}).
             İndirip Android cihazınıza doğrudan kurabilirsiniz (bilinmeyen kaynaklardan yükleme izni gerekebilir).
           files: build/app/outputs/flutter-apk/app-release.apk

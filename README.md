@@ -1,5 +1,7 @@
 # GPX Editör
 
+**Geliştiren: Ali Dinçer**
+
 GPS izlerinizdeki anlamsız/hatalı noktaları (ör. bir uçağa binerken cihazın
 kaydettiği alakasız konum sıçramaları, şişmiş toplam süre) temizlemenizi,
 belirli noktalardan iz kesmenizi ve birden fazla GPX dosyasını birleştirmenizi
@@ -36,6 +38,13 @@ Her push'ta GitHub Actions otomatik olarak derler:
 - **Geri al**: Her düzenleme adımı geri alınabilir (iz bazlı undo geçmişi).
 - **Dışa aktar / paylaş**: Düzenlenmiş iz, geçerli bir GPX 1.1 dosyası olarak
   paylaşım sayfası üzerinden dışa aktarılabilir.
+- **Harita ↔ zaman çizelgesi senkronizasyonu**: Haritada bir noktaya
+  dokunmak hız grafiğinde o anı işaretler; grafikte dokunup sürüklemek
+  haritada o noktayı vurgular.
+- **Sürüm ve güncelleme kontrolü**: Ana ekrandaki ⓘ simgesi sürüm numarası
+  ve geliştirici bilgisini gösterir. Android'de (sideload/APK) uygulama
+  açılışta GitHub Releases'teki en güncel sürümü kontrol eder; daha yeni
+  bir sürüm varsa ekranın üstünde "Güncelle" bandı çıkar.
 
 ## Mimari
 
