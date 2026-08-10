@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/gpx_point.dart';
 import '../models/gpx_track.dart';
 import '../services/gpx_writer.dart';
@@ -61,6 +62,7 @@ class _TrackEditorScreenState extends State<TrackEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final appState = context.watch<AppState>();
     final trackExists = appState.tracks.any((t) => t.id == widget.trackId);
     if (!trackExists) {
@@ -85,7 +87,7 @@ class _TrackEditorScreenState extends State<TrackEditorScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.undo),
-            tooltip: 'Geri al',
+            tooltip: l10n.undoTooltip,
             onPressed: appState.canUndo(track.id)
                 ? () {
                     appState.undo(track.id);
@@ -98,13 +100,13 @@ class _TrackEditorScreenState extends State<TrackEditorScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.ios_share),
-            tooltip: 'GPX olarak dışa aktar / paylaş',
+            tooltip: l10n.exportTooltip,
             onPressed: points.isEmpty ? null : () => _export(track),
           ),
         ],
       ),
       body: points.isEmpty
-          ? const Center(child: Text('Bu izde hiç nokta kalmadı.'))
+          ? Center(child: Text(l10n.noPointsLeft))
           : Column(
               children: [
                 _StatsBar(stats: analysis.stats),
@@ -156,6 +158,7 @@ class _StatsBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final anomalyColor = stats.anomalyCount > 0 ? Colors.red : Colors.green;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -164,16 +167,26 @@ class _StatsBar extends StatelessWidget {
         spacing: 16,
         runSpacing: 4,
         children: [
-          _Stat(label: 'Mesafe', value: formatDistance(stats.totalDistanceMeters)),
-          _Stat(label: 'Süre', value: formatDuration(stats.totalDuration)),
-          _Stat(label: 'Ort. Hız', value: formatSpeed(stats.avgSpeedKmh)),
-          _Stat(label: 'Maks. Hız', value: formatSpeed(stats.maxSpeedKmh)),
-          _Stat(label: 'Nokta', value: '${stats.pointCount}'),
+          _Stat(label: l10n.statDistance, value: formatDistance(stats.totalDistanceMeters)),
           _Stat(
-            label: 'Anomali',
-            value: '${stats.anomalyCount}',
-            valueColor: anomalyColor,
+            label: l10n.statDuration,
+            value: formatDuration(
+              stats.totalDuration,
+              hourAbbr: l10n.durationHourAbbr,
+              minuteAbbr: l10n.durationMinuteAbbr,
+              secondAbbr: l10n.durationSecondAbbr,
+            ),
           ),
+          _Stat(
+            label: l10n.statAvgSpeed,
+            value: formatSpeed(stats.avgSpeedKmh, unit: l10n.speedUnit),
+          ),
+          _Stat(
+            label: l10n.statMaxSpeed,
+            value: formatSpeed(stats.maxSpeedKmh, unit: l10n.speedUnit),
+          ),
+          _Stat(label: l10n.statPoints, value: '${stats.pointCount}'),
+          _Stat(label: l10n.statAnomaly, value: '${stats.anomalyCount}', valueColor: anomalyColor),
         ],
       ),
     );
@@ -195,10 +208,9 @@ class _Stat extends StatelessWidget {
         Text(label, style: Theme.of(context).textTheme.labelSmall),
         Text(
           value,
-          style: Theme.of(context)
-              .textTheme
-              .titleSmall
-              ?.copyWith(fontWeight: FontWeight.bold, color: valueColor),
+          style: Theme.of(
+            context,
+          ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold, color: valueColor),
         ),
       ],
     );
@@ -254,24 +266,29 @@ class _TrackMap extends StatelessWidget {
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'com.gpxedit.gpx_edit_app',
         ),
-        PolylineLayer(polylines: [
-          Polyline(points: latLngs, strokeWidth: 3, color: Colors.blueGrey),
-          Polyline(points: selectedLatLngs, strokeWidth: 4, color: Colors.blue),
-        ]),
-        CircleLayer(circles: [
-          for (final i in anomalyIndices)
-            CircleMarker(point: latLngs[i], radius: 5, color: Colors.red),
-        ]),
+        PolylineLayer(
+          polylines: [
+            Polyline(points: latLngs, strokeWidth: 3, color: Colors.blueGrey),
+            Polyline(points: selectedLatLngs, strokeWidth: 4, color: Colors.blue),
+          ],
+        ),
+        CircleLayer(
+          circles: [
+            for (final i in anomalyIndices) CircleMarker(point: latLngs[i], radius: 5, color: Colors.red),
+          ],
+        ),
         if (highlighted != null && highlighted >= 0 && highlighted < latLngs.length)
-          CircleLayer(circles: [
-            CircleMarker(
-              point: latLngs[highlighted],
-              radius: 9,
-              color: Colors.orange,
-              borderColor: Colors.white,
-              borderStrokeWidth: 2,
-            ),
-          ]),
+          CircleLayer(
+            circles: [
+              CircleMarker(
+                point: latLngs[highlighted],
+                radius: 9,
+                color: Colors.orange,
+                borderColor: Colors.white,
+                borderStrokeWidth: 2,
+              ),
+            ],
+          ),
       ],
     );
   }
@@ -298,7 +315,7 @@ class _SpeedChart extends StatelessWidget {
         if (m.speedKmh != null) FlSpot(m.index.toDouble(), m.speedKmh!),
     ];
     if (spots.isEmpty) {
-      return const Center(child: Text('Hız grafiği için zaman damgası gerekli.'));
+      return Center(child: Text(AppLocalizations.of(context)!.chartNeedsTimestamp));
     }
     final highlighted = highlightedIndex;
     return Padding(
@@ -318,7 +335,8 @@ class _SpeedChart extends StatelessWidget {
             touchCallback: onPointSelected == null
                 ? null
                 : (event, response) {
-                    final isDragOrTap = event is FlTapUpEvent ||
+                    final isDragOrTap =
+                        event is FlTapUpEvent ||
                         event is FlPanUpdateEvent ||
                         event is FlPanDownEvent ||
                         event is FlLongPressMoveUpdate;
@@ -332,12 +350,7 @@ class _SpeedChart extends StatelessWidget {
               ? const ExtraLinesData()
               : ExtraLinesData(
                   verticalLines: [
-                    VerticalLine(
-                      x: highlighted.toDouble(),
-                      color: Colors.orange,
-                      strokeWidth: 2,
-                      dashArray: [4, 3],
-                    ),
+                    VerticalLine(x: highlighted.toDouble(), color: Colors.orange, strokeWidth: 2, dashArray: [4, 3]),
                   ],
                 ),
           lineBarsData: [
@@ -390,6 +403,7 @@ class _EditorControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final pointCount = track.points.length;
     final maxIndex = (pointCount - 1).toDouble();
     final canSelectRange = pointCount > 1;
@@ -406,7 +420,7 @@ class _EditorControls extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Seçili aralık: #$startIndex – #$endIndex (${endIndex - startIndex + 1} nokta)',
+                    l10n.selectedRangeLabel(startIndex, endIndex, endIndex - startIndex + 1),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
@@ -426,7 +440,7 @@ class _EditorControls extends StatelessWidget {
               children: [
                 OutlinedButton.icon(
                   icon: const Icon(Icons.content_cut),
-                  label: const Text('Bu Aralığı Sil'),
+                  label: Text(l10n.deleteRangeAction),
                   onPressed: () {
                     final edited = TrackEditor.deleteRange(track, startIndex, endIndex);
                     appState.updateTrackPoints(track.id, edited.points);
@@ -435,7 +449,7 @@ class _EditorControls extends StatelessWidget {
                 ),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.crop),
-                  label: const Text('Sadece Bu Aralığı Tut'),
+                  label: Text(l10n.keepRangeAction),
                   onPressed: () {
                     final edited = TrackEditor.keepRange(track, startIndex, endIndex);
                     appState.updateTrackPoints(track.id, edited.points);
@@ -450,7 +464,7 @@ class _EditorControls extends StatelessWidget {
               children: [
                 OutlinedButton.icon(
                   icon: const Icon(Icons.first_page),
-                  label: const Text('Bu Noktadan Öncesini Sil'),
+                  label: Text(l10n.deleteBeforePointAction),
                   onPressed: highlightedIndex == null
                       ? null
                       : () {
@@ -461,7 +475,7 @@ class _EditorControls extends StatelessWidget {
                 ),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.last_page),
-                  label: const Text('Bu Noktadan Sonrasını Sil'),
+                  label: Text(l10n.deleteAfterPointAction),
                   onPressed: highlightedIndex == null
                       ? null
                       : () {
@@ -479,7 +493,7 @@ class _EditorControls extends StatelessWidget {
               Expanded(
                 child: FilledButton.icon(
                   icon: const Icon(Icons.auto_fix_high),
-                  label: Text('Anomalileri Otomatik Kaldır (${analysis.stats.anomalyCount})'),
+                  label: Text(l10n.removeAnomaliesAction(analysis.stats.anomalyCount)),
                   onPressed: analysis.stats.anomalyCount == 0
                       ? null
                       : () {
@@ -499,7 +513,7 @@ class _EditorControls extends StatelessWidget {
             children: [
               const Icon(Icons.speed, size: 18),
               const SizedBox(width: 8),
-              Text('Anomali hız eşiği: ${thresholdKmh.round()} km/s'),
+              Text(l10n.thresholdLabel(thresholdKmh.round())),
               Expanded(
                 child: Slider(
                   min: 30,

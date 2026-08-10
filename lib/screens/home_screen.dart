@@ -7,15 +7,16 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/gpx_track.dart';
 import '../services/gpx_parser.dart';
 import '../services/track_analyzer.dart';
 import '../services/update_checker.dart';
 import '../state/app_state.dart';
 import '../utils/format_utils.dart';
+import 'help_screen.dart';
+import 'settings_screen.dart';
 import 'track_editor_screen.dart';
-
-const _developerCredit = 'Ali Dinçer';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -26,30 +27,23 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final Set<String> _selected = {};
-  PackageInfo? _packageInfo;
   ReleaseInfo? _availableUpdate;
   bool get _selectionMode => _selected.isNotEmpty;
 
   @override
   void initState() {
     super.initState();
-    _loadPackageInfo();
-  }
-
-  Future<void> _loadPackageInfo() async {
-    final info = await PackageInfo.fromPlatform();
-    if (!mounted) return;
-    setState(() => _packageInfo = info);
     // Sideloaded APKs have no store to auto-update from, so check GitHub
     // Releases ourselves. Not meaningful on web, which is already always
     // the latest deploy.
-    if (!kIsWeb) _checkForUpdate(info.version);
+    if (!kIsWeb) _checkForUpdate();
   }
 
-  Future<void> _checkForUpdate(String installedVersion) async {
+  Future<void> _checkForUpdate() async {
+    final info = await PackageInfo.fromPlatform();
     final release = await UpdateChecker.fetchLatestRelease();
     if (release == null || !mounted) return;
-    if (UpdateChecker.isNewer(installedVersion, release.version)) {
+    if (UpdateChecker.isNewer(info.version, release.version)) {
       setState(() => _availableUpdate = release);
     }
   }
@@ -61,32 +55,8 @@ class _HomeScreenState extends State<HomeScreen> {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
-  void _showAboutDialog() {
-    final version = _packageInfo?.version;
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('GPX Editör hakkında'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(version == null ? 'Sürüm: —' : 'Sürüm: $version (Beta)'),
-            const SizedBox(height: 8),
-            const Text('Geliştiren: $_developerCredit'),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Kapat'),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _importFiles() async {
+    final l10n = AppLocalizations.of(context)!;
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['gpx'],
@@ -114,13 +84,11 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
     if (errors.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Bazı dosyalar okunamadı:\n${errors.join('\n')}'),
-        ),
+        SnackBar(content: Text(l10n.someFilesFailed(errors.join('\n')))),
       );
     } else if (imported.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${imported.length} iz içeri aktarıldı.')),
+        SnackBar(content: Text(l10n.importedCount(imported.length))),
       );
     }
   }
@@ -136,28 +104,27 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _mergeSelected(AppState appState) async {
-    final nameController = TextEditingController(text: 'Birleştirilmiş İz');
+    final l10n = AppLocalizations.of(context)!;
+    final nameController = TextEditingController(text: l10n.mergeDefaultName);
     var sortByTime = true;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('İzleri birleştir'),
+          title: Text(l10n.mergeDialogTitle),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               TextField(
                 controller: nameController,
-                decoration: const InputDecoration(labelText: 'Yeni izin adı'),
+                decoration: InputDecoration(labelText: l10n.mergeNameLabel),
               ),
               const SizedBox(height: 12),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Zamana göre sırala'),
-                subtitle: const Text(
-                  'Kapalıysa dosyalar seçim sırasıyla art arda eklenir.',
-                ),
+                title: Text(l10n.mergeSortByTimeTitle),
+                subtitle: Text(l10n.mergeSortByTimeSubtitle),
                 value: sortByTime,
                 onChanged: (v) => setDialogState(() => sortByTime = v),
               ),
@@ -166,11 +133,11 @@ class _HomeScreenState extends State<HomeScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('İptal'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Birleştir'),
+              child: Text(l10n.mergeAction),
             ),
           ],
         ),
@@ -179,9 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (confirmed != true || !mounted) return;
     appState.mergeTracks(
       _selected.toList(),
-      newName: nameController.text.trim().isEmpty
-          ? 'Birleştirilmiş İz'
-          : nameController.text.trim(),
+      newName: nameController.text.trim().isEmpty ? l10n.mergeDefaultName : nameController.text.trim(),
       sortByTime: sortByTime,
     );
     setState(() => _selected.clear());
@@ -189,14 +154,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final appState = context.watch<AppState>();
     final tracks = appState.tracks;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          _selectionMode ? '${_selected.length} seçildi' : 'GPX Editör',
-        ),
+        title: Text(_selectionMode ? l10n.navSelectedCount(_selected.length) : l10n.appTitle),
         leading: _selectionMode
             ? IconButton(
                 icon: const Icon(Icons.close),
@@ -204,17 +168,24 @@ class _HomeScreenState extends State<HomeScreen> {
               )
             : null,
         actions: [
-          if (!_selectionMode)
+          if (!_selectionMode) ...[
             IconButton(
-              icon: const Icon(Icons.info_outline),
-              tooltip: 'Hakkında',
-              onPressed: _showAboutDialog,
+              icon: const Icon(Icons.help_outline),
+              tooltip: l10n.helpTooltip,
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const HelpScreen()),
+              ),
             ),
-          IconButton(
-            icon: const Icon(Icons.file_open),
-            tooltip: 'GPX dosyası içeri aktar',
-            onPressed: _importFiles,
-          ),
+            IconButton(
+              icon: const Icon(Icons.settings_outlined),
+              tooltip: l10n.settingsTooltip,
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SettingsScreen()),
+              ),
+            ),
+          ],
         ],
       ),
       body: Column(
@@ -239,20 +210,26 @@ class _HomeScreenState extends State<HomeScreen> {
                       // doesn't leak back into this list.
                       final analysis = TrackAnalyzer.analyze(track);
                       final selected = _selected.contains(track.id);
+                      final summary = l10n.trackSummary(
+                        track.points.length,
+                        formatDistance(analysis.stats.totalDistanceMeters),
+                        formatDuration(
+                          analysis.stats.totalDuration,
+                          hourAbbr: l10n.durationHourAbbr,
+                          minuteAbbr: l10n.durationMinuteAbbr,
+                          secondAbbr: l10n.durationSecondAbbr,
+                        ),
+                      );
+                      final anomalySuffix = analysis.stats.anomalyCount > 0
+                          ? l10n.trackSummaryAnomalySuffix(analysis.stats.anomalyCount)
+                          : '';
                       return ListTile(
                         selected: selected,
                         leading: _selectionMode
-                            ? Checkbox(
-                                value: selected,
-                                onChanged: (_) => _toggleSelected(track.id),
-                              )
+                            ? Checkbox(value: selected, onChanged: (_) => _toggleSelected(track.id))
                             : const CircleAvatar(child: Icon(Icons.route)),
                         title: Text(track.name),
-                        subtitle: Text(
-                          '${track.points.length} nokta · ${formatDistance(analysis.stats.totalDistanceMeters)} · '
-                          '${formatDuration(analysis.stats.totalDuration)}'
-                          '${analysis.stats.anomalyCount > 0 ? ' · ⚠ ${analysis.stats.anomalyCount} anomali' : ''}',
-                        ),
+                        subtitle: Text('$summary$anomalySuffix'),
                         trailing: _selectionMode
                             ? null
                             : PopupMenuButton<String>(
@@ -260,51 +237,32 @@ class _HomeScreenState extends State<HomeScreen> {
                                   if (value == 'delete') {
                                     appState.removeTrack(track.id);
                                   } else if (value == 'rename') {
-                                    final controller = TextEditingController(
-                                      text: track.name,
-                                    );
+                                    final controller = TextEditingController(text: track.name);
                                     final newName = await showDialog<String>(
                                       context: context,
                                       builder: (context) => AlertDialog(
-                                        title: const Text('Yeniden adlandır'),
-                                        content: TextField(
-                                          controller: controller,
-                                          autofocus: true,
-                                        ),
+                                        title: Text(l10n.renameDialogTitle),
+                                        content: TextField(controller: controller, autofocus: true),
                                         actions: [
                                           TextButton(
-                                            onPressed: () =>
-                                                Navigator.pop(context),
-                                            child: const Text('İptal'),
+                                            onPressed: () => Navigator.pop(context),
+                                            child: Text(l10n.cancel),
                                           ),
                                           FilledButton(
-                                            onPressed: () => Navigator.pop(
-                                              context,
-                                              controller.text,
-                                            ),
-                                            child: const Text('Kaydet'),
+                                            onPressed: () => Navigator.pop(context, controller.text),
+                                            child: Text(l10n.save),
                                           ),
                                         ],
                                       ),
                                     );
-                                    if (newName != null &&
-                                        newName.trim().isNotEmpty) {
-                                      appState.renameTrack(
-                                        track.id,
-                                        newName.trim(),
-                                      );
+                                    if (newName != null && newName.trim().isNotEmpty) {
+                                      appState.renameTrack(track.id, newName.trim());
                                     }
                                   }
                                 },
-                                itemBuilder: (context) => const [
-                                  PopupMenuItem(
-                                    value: 'rename',
-                                    child: Text('Yeniden adlandır'),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'delete',
-                                    child: Text('Sil'),
-                                  ),
+                                itemBuilder: (context) => [
+                                  PopupMenuItem(value: 'rename', child: Text(l10n.renameMenuItem)),
+                                  PopupMenuItem(value: 'delete', child: Text(l10n.deleteMenuItem)),
                                 ],
                               ),
                         onLongPress: () => _toggleSelected(track.id),
@@ -314,10 +272,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           } else {
                             Navigator.push(
                               context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    TrackEditorScreen(trackId: track.id),
-                              ),
+                              MaterialPageRoute(builder: (_) => TrackEditorScreen(trackId: track.id)),
                             );
                           }
                         },
@@ -329,15 +284,13 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       floatingActionButton: _selectionMode
           ? FloatingActionButton.extended(
-              onPressed: _selected.length >= 2
-                  ? () => _mergeSelected(appState)
-                  : null,
+              onPressed: _selected.length >= 2 ? () => _mergeSelected(appState) : null,
               icon: const Icon(Icons.merge_type),
-              label: const Text('Birleştir'),
+              label: Text(l10n.mergeAction),
             )
           : FloatingActionButton(
               onPressed: _importFiles,
-              tooltip: 'GPX dosyası içeri aktar',
+              tooltip: l10n.importTooltip,
               child: const Icon(Icons.add),
             ),
     );
@@ -349,39 +302,27 @@ class _UpdateBanner extends StatelessWidget {
   final VoidCallback onUpdate;
   final VoidCallback onDismiss;
 
-  const _UpdateBanner({
-    required this.release,
-    required this.onUpdate,
-    required this.onDismiss,
-  });
+  const _UpdateBanner({required this.release, required this.onUpdate, required this.onDismiss});
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Material(
       color: Theme.of(context).colorScheme.primaryContainer,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
           children: [
-            Icon(
-              Icons.system_update,
-              color: Theme.of(context).colorScheme.onPrimaryContainer,
-            ),
+            Icon(Icons.system_update, color: Theme.of(context).colorScheme.onPrimaryContainer),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Yeni sürüm mevcut: v${release.version}',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onPrimaryContainer,
-                ),
+                l10n.updateAvailable(release.version),
+                style: TextStyle(color: Theme.of(context).colorScheme.onPrimaryContainer),
               ),
             ),
-            TextButton(onPressed: onUpdate, child: const Text('Güncelle')),
-            IconButton(
-              icon: const Icon(Icons.close),
-              tooltip: 'Kapat',
-              onPressed: onDismiss,
-            ),
+            TextButton(onPressed: onUpdate, child: Text(l10n.updateAction)),
+            IconButton(icon: const Icon(Icons.close), tooltip: l10n.dismissTooltip, onPressed: onDismiss),
           ],
         ),
       ),
@@ -394,29 +335,22 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.map_outlined,
-              size: 64,
-              color: Theme.of(context).colorScheme.outline,
-            ),
+            Icon(Icons.map_outlined, size: 64, color: Theme.of(context).colorScheme.outline),
             const SizedBox(height: 16),
-            const Text(
-              'Henüz GPX dosyası eklenmedi',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            Text(
+              l10n.emptyStateTitle,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Sağ üstteki veya alttaki + butonuyla bir veya birden fazla .gpx dosyası içeri aktarabilirsin. '
-              'Bir izi uzun basarak seçip birden fazla izi birleştirebilirsin.',
-              textAlign: TextAlign.center,
-            ),
+            Text(l10n.emptyStateBody, textAlign: TextAlign.center),
           ],
         ),
       ),

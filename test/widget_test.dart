@@ -7,8 +7,9 @@ import 'package:gpx_edit_app/main.dart';
 void main() {
   testWidgets('App starts on the home screen with an empty-state message', (tester) async {
     // Empty backing store so AppState's initial load resolves immediately
-    // instead of hitting a real platform channel.
-    SharedPreferences.setMockInitialValues({});
+    // instead of hitting a real platform channel. Pin the locale to Turkish
+    // so the test doesn't depend on the test harness's system locale.
+    SharedPreferences.setMockInitialValues({'app_locale_v1': 'tr'});
 
     await tester.pumpWidget(const GpxEditApp());
     // Avoid pumpAndSettle: the loading spinner shown while tracks are being

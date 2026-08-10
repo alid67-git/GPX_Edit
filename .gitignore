@@ -43,3 +43,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Generated from lib/l10n/*.arb by `flutter gen-l10n` (runs automatically on
+# `flutter pub get`/build since pubspec.yaml sets flutter.generate: true).
+/lib/l10n/app_localizations*.dart
