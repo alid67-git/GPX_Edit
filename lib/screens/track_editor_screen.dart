@@ -62,7 +62,7 @@ class _TrackEditorScreenState extends State<TrackEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final appState = context.watch<AppState>();
     final trackExists = appState.tracks.any((t) => t.id == widget.trackId);
     if (!trackExists) {
@@ -158,7 +158,7 @@ class _StatsBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final anomalyColor = stats.anomalyCount > 0 ? Colors.red : Colors.green;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -315,7 +315,7 @@ class _SpeedChart extends StatelessWidget {
         if (m.speedKmh != null) FlSpot(m.index.toDouble(), m.speedKmh!),
     ];
     if (spots.isEmpty) {
-      return Center(child: Text(AppLocalizations.of(context)!.chartNeedsTimestamp));
+      return Center(child: Text(AppLocalizations.of(context).chartNeedsTimestamp));
     }
     final highlighted = highlightedIndex;
     return Padding(
@@ -403,7 +403,7 @@ class _EditorControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final pointCount = track.points.length;
     final maxIndex = (pointCount - 1).toDouble();
     final canSelectRange = pointCount > 1;

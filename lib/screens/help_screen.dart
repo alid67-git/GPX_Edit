@@ -7,7 +7,7 @@ class HelpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final sections = [
       (l10n.helpImportTitle, l10n.helpImportBody, Icons.file_open),
       (l10n.helpAnomalyTitle, l10n.helpAnomalyBody, Icons.auto_fix_high),
