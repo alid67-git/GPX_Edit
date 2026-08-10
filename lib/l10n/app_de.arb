@@ -82,6 +82,7 @@
   "helpUndoExportTitle": "6. Rückgängig machen und exportieren",
   "helpUndoExportBody": "Jeder Bearbeitungsschritt kann über die Rückgängig-Schaltfläche oben im Editor rückgängig gemacht werden. Über das Teilen-Symbol kannst du die bearbeitete Spur als gültige GPX-Datei exportieren/teilen.",
 
+  "changelogV107": "Testversion: Überprüfung, ob der stabile Signaturschlüssel Android-Updates an Ort und Stelle installieren lässt.",
   "changelogV106": "Schneide-Schaltflächen sind jetzt Icons, was mehr Platz für Karte und Diagramm schafft.",
   "changelogV105": "Massenlöschung für mehrere ausgewählte Spuren auf einmal hinzugefügt.",
   "changelogV104": "Mehrsprachigkeit hinzugefügt (Türkisch/Englisch/Deutsch), Einstellungs- und Hilfebildschirme ergänzt.",
