@@ -103,6 +103,31 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  Future<void> _deleteSelected(AppState appState) async {
+    final l10n = AppLocalizations.of(context);
+    final count = _selected.length;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.deleteSelectedConfirmTitle),
+        content: Text(l10n.deleteSelectedConfirmBody(count)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.deleteMenuItem),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    appState.removeTracks(_selected);
+    setState(() => _selected.clear());
+  }
+
   Future<void> _mergeSelected(AppState appState) async {
     final l10n = AppLocalizations.of(context);
     final nameController = TextEditingController(text: l10n.mergeDefaultName);
@@ -168,7 +193,13 @@ class _HomeScreenState extends State<HomeScreen> {
               )
             : null,
         actions: [
-          if (!_selectionMode) ...[
+          if (_selectionMode)
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: l10n.deleteSelectedTooltip,
+              onPressed: () => _deleteSelected(appState),
+            )
+          else ...[
             IconButton(
               icon: const Icon(Icons.help_outline),
               tooltip: l10n.helpTooltip,

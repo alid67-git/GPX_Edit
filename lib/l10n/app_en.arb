@@ -21,6 +21,9 @@
   "save": "Save",
   "renameMenuItem": "Rename",
   "deleteMenuItem": "Delete",
+  "deleteSelectedTooltip": "Delete selected",
+  "deleteSelectedConfirmTitle": "Delete selected tracks",
+  "deleteSelectedConfirmBody": "{count} track(s) will be permanently deleted. Are you sure?",
   "trackSummary": "{points} pts · {distance} · {duration}",
   "trackSummaryAnomalySuffix": " · ⚠ {count} anomalies",
   "aboutTitle": "About GPX Editor",
@@ -79,6 +82,7 @@
   "helpUndoExportTitle": "6. Undo and export",
   "helpUndoExportBody": "Every edit can be undone with the undo button at the top of the editor screen. The share icon exports the edited track as a valid GPX file.",
 
+  "changelogV105": "Added bulk delete for multiple selected tracks at once.",
   "changelogV104": "Added multi-language support (Turkish/English/German), Settings and Help screens.",
   "changelogV103": "Fixed a signing issue that prevented Android updates from installing over the previous version; imported tracks are now saved on-device.",
   "changelogV102": "Fixed the anomaly threshold accidentally carrying over between tracks; added \"Delete Before/After This Point\".",

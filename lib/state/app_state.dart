@@ -49,6 +49,14 @@ class AppState extends ChangeNotifier {
     unawaited(TrackStorage.save(_tracks));
   }
 
+  void removeTracks(Iterable<String> ids) {
+    final idSet = ids.toSet();
+    _tracks.removeWhere((t) => idSet.contains(t.id));
+    _undoStacks.removeWhere((id, _) => idSet.contains(id));
+    notifyListeners();
+    unawaited(TrackStorage.save(_tracks));
+  }
+
   void renameTrack(String id, String newName) {
     final index = _tracks.indexWhere((t) => t.id == id);
     if (index == -1) return;

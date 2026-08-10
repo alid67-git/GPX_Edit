@@ -21,6 +21,9 @@
   "save": "Speichern",
   "renameMenuItem": "Umbenennen",
   "deleteMenuItem": "Löschen",
+  "deleteSelectedTooltip": "Auswahl löschen",
+  "deleteSelectedConfirmTitle": "Ausgewählte Spuren löschen",
+  "deleteSelectedConfirmBody": "{count} Spur(en) werden dauerhaft gelöscht. Bist du sicher?",
   "trackSummary": "{points} Punkte · {distance} · {duration}",
   "trackSummaryAnomalySuffix": " · ⚠ {count} Anomalien",
   "aboutTitle": "Über GPX Editor",
@@ -79,6 +82,7 @@
   "helpUndoExportTitle": "6. Rückgängig machen und exportieren",
   "helpUndoExportBody": "Jeder Bearbeitungsschritt kann über die Rückgängig-Schaltfläche oben im Editor rückgängig gemacht werden. Über das Teilen-Symbol kannst du die bearbeitete Spur als gültige GPX-Datei exportieren/teilen.",
 
+  "changelogV105": "Massenlöschung für mehrere ausgewählte Spuren auf einmal hinzugefügt.",
   "changelogV104": "Mehrsprachigkeit hinzugefügt (Türkisch/Englisch/Deutsch), Einstellungs- und Hilfebildschirme ergänzt.",
   "changelogV103": "Signaturproblem behoben, das Android-Updates am Installieren über die Vorgängerversion hinderte; importierte Spuren werden jetzt lokal gespeichert.",
   "changelogV102": "Behoben: Die Anomalie-Schwelle wurde versehentlich zwischen Spuren übernommen; \"Vor/Nach diesem Punkt löschen\" hinzugefügt.",
