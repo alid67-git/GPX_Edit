@@ -226,7 +226,9 @@ class _HomeScreenState extends State<HomeScreen> {
               onDismiss: () => setState(() => _availableUpdate = null),
             ),
           Expanded(
-            child: tracks.isEmpty
+            child: !appState.isLoaded
+                ? const Center(child: CircularProgressIndicator())
+                : tracks.isEmpty
                 ? const _EmptyState()
                 : ListView.builder(
                     itemCount: tracks.length,

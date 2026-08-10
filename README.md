@@ -45,6 +45,9 @@ Her push'ta GitHub Actions otomatik olarak derler:
   ve geliştirici bilgisini gösterir. Android'de (sideload/APK) uygulama
   açılışta GitHub Releases'teki en güncel sürümü kontrol eder; daha yeni
   bir sürüm varsa ekranın üstünde "Güncelle" bandı çıkar.
+- **Kalıcı depolama**: İçe aktarılan/düzenlenen izler cihazda (SharedPreferences)
+  saklanır; uygulamayı kapatıp açmak veya web sayfasını yenilemek izleri
+  silmez.
 
 ## Mimari
 
@@ -130,6 +133,34 @@ ayarlarından bir kere Pages'i açman gerekiyor (GitHub API üzerinden bu ayarı
 değiştirmek mümkün değil, elle yapılması gerekiyor):
 `Settings → Pages → Build and deployment → Source: Deploy from a branch →
 Branch: gh-pages / (root) → Save`. Bundan sonra her push'ta otomatik güncellenir.
+
+## Android APK'nın güncelleme olarak kurulabilmesi (imzalama)
+
+Android, bir APK'yı "güncelleme" olarak kabul etmek için imzalama
+sertifikasının önceki kurulumla aynı olmasını şart koşar. `key.properties`
+deposunda yoksa CI, geçici bir "debug" anahtarıyla imzalar — ve her taze
+GitHub Actions runner'ı kendi rastgele debug anahtarını ürettiği için, bu
+anahtarla imzalanan her derleme farklı bir sertifikaya sahip olur. Sonuç:
+yeni bir APK indirip kurmaya çalıştığında Android bunu "farklı bir uygulama"
+sanıp reddeder, önce eskisini kaldırman gerekir (ve bu da uygulamanın
+verilerini siler).
+
+Bunu kalıcı olarak çözmek için depoya **eklenmeyen**, sadece GitHub Actions
+secret'ları olarak saklanan sabit bir imzalama anahtarı kullanılıyor. Tek
+seferlik kurulum:
+
+`Settings → Secrets and variables → Actions → New repository secret` ile şu
+4 secret'ı ekle (değerleri ayrıca iletildi):
+
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+
+Bu secret'lar eklendikten sonraki ilk derleme yine bir kereliğine
+eski/farklı imzayla çakışacağı için elle kurulması gerekir, ama **ondan
+sonraki her sürüm** aynı sertifikayla imzalanacağından telefonda "Güncelle"
+diyerek üzerine kurulabilecek.
 
 ## Anomali tespiti nasıl çalışıyor?
 
