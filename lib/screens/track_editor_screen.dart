@@ -29,6 +29,10 @@ class TrackEditorScreen extends StatefulWidget {
 class _TrackEditorScreenState extends State<TrackEditorScreen> {
   RangeValues? _selectedRange;
   int? _highlightedIndex;
+  // Local to this screen (and reset every time it's opened) rather than
+  // shared app-wide — a threshold change made while looking at one track
+  // must not silently affect every other track's anomaly count too.
+  double _thresholdKmh = kDefaultAnomalySpeedThresholdKmh;
 
   RangeValues _rangeFor(int pointCount) {
     final maxIndex = (pointCount - 1).toDouble();
@@ -70,7 +74,7 @@ class _TrackEditorScreenState extends State<TrackEditorScreen> {
 
     final track = appState.trackById(widget.trackId);
     final points = track.points;
-    final analysis = TrackAnalyzer.analyze(track, speedThresholdKmh: appState.anomalySpeedThresholdKmh);
+    final analysis = TrackAnalyzer.analyze(track, speedThresholdKmh: _thresholdKmh);
     final range = points.length > 1 ? _rangeFor(points.length) : null;
     final startIndex = range?.start.round() ?? 0;
     final endIndex = range?.end.round() ?? 0;
@@ -130,6 +134,9 @@ class _TrackEditorScreenState extends State<TrackEditorScreen> {
                   appState: appState,
                   analysis: analysis,
                   range: range ?? const RangeValues(0, 0),
+                  highlightedIndex: _highlightedIndex,
+                  thresholdKmh: _thresholdKmh,
+                  onThresholdChanged: (v) => setState(() => _thresholdKmh = v),
                   onRangeChanged: (v) => setState(() => _selectedRange = v),
                   onAfterEdit: () => setState(() {
                     _selectedRange = null;
@@ -363,6 +370,9 @@ class _EditorControls extends StatelessWidget {
   final AppState appState;
   final TrackAnalysis analysis;
   final RangeValues range;
+  final int? highlightedIndex;
+  final double thresholdKmh;
+  final ValueChanged<double> onThresholdChanged;
   final ValueChanged<RangeValues> onRangeChanged;
   final VoidCallback onAfterEdit;
 
@@ -371,6 +381,9 @@ class _EditorControls extends StatelessWidget {
     required this.appState,
     required this.analysis,
     required this.range,
+    required this.highlightedIndex,
+    required this.thresholdKmh,
+    required this.onThresholdChanged,
     required this.onRangeChanged,
     required this.onAfterEdit,
   });
@@ -431,6 +444,34 @@ class _EditorControls extends StatelessWidget {
                 ),
               ],
             ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.first_page),
+                  label: const Text('Bu Noktadan Öncesini Sil'),
+                  onPressed: highlightedIndex == null
+                      ? null
+                      : () {
+                          final edited = TrackEditor.keepRange(track, highlightedIndex!, pointCount - 1);
+                          appState.updateTrackPoints(track.id, edited.points);
+                          onAfterEdit();
+                        },
+                ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.last_page),
+                  label: const Text('Bu Noktadan Sonrasını Sil'),
+                  onPressed: highlightedIndex == null
+                      ? null
+                      : () {
+                          final edited = TrackEditor.keepRange(track, 0, highlightedIndex!);
+                          appState.updateTrackPoints(track.id, edited.points);
+                          onAfterEdit();
+                        },
+                ),
+              ],
+            ),
             const Divider(height: 20),
           ],
           Row(
@@ -444,7 +485,7 @@ class _EditorControls extends StatelessWidget {
                       : () {
                           final cleaned = TrackEditor.removeAllAnomalies(
                             track,
-                            speedThresholdKmh: appState.anomalySpeedThresholdKmh,
+                            speedThresholdKmh: thresholdKmh,
                           );
                           appState.updateTrackPoints(track.id, cleaned.points);
                           onAfterEdit();
@@ -458,14 +499,14 @@ class _EditorControls extends StatelessWidget {
             children: [
               const Icon(Icons.speed, size: 18),
               const SizedBox(width: 8),
-              Text('Anomali hız eşiği: ${appState.anomalySpeedThresholdKmh.round()} km/s'),
+              Text('Anomali hız eşiği: ${thresholdKmh.round()} km/s'),
               Expanded(
                 child: Slider(
                   min: 30,
                   max: 400,
                   divisions: 37,
-                  value: appState.anomalySpeedThresholdKmh,
-                  onChanged: (v) => appState.setAnomalyThreshold(v),
+                  value: thresholdKmh,
+                  onChanged: onThresholdChanged,
                 ),
               ),
             ],

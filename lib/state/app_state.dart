@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 
 import '../models/gpx_point.dart';
 import '../models/gpx_track.dart';
-import '../services/track_analyzer.dart';
 import '../services/track_editor.dart';
 
 /// Holds every imported/edited [GpxTrack] plus a small per-track undo
@@ -11,8 +10,6 @@ import '../services/track_editor.dart';
 class AppState extends ChangeNotifier {
   final List<GpxTrack> _tracks = [];
   final Map<String, List<List<GpxPoint>>> _undoStacks = {};
-
-  double anomalySpeedThresholdKmh = kDefaultAnomalySpeedThresholdKmh;
 
   List<GpxTrack> get tracks => List.unmodifiable(_tracks);
 
@@ -65,10 +62,5 @@ class AppState extends ChangeNotifier {
     _tracks.add(merged);
     notifyListeners();
     return merged;
-  }
-
-  void setAnomalyThreshold(double kmh) {
-    anomalySpeedThresholdKmh = kmh;
-    notifyListeners();
   }
 }

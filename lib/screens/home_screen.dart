@@ -232,10 +232,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     itemCount: tracks.length,
                     itemBuilder: (context, index) {
                       final track = tracks[index];
-                      final analysis = TrackAnalyzer.analyze(
-                        track,
-                        speedThresholdKmh: appState.anomalySpeedThresholdKmh,
-                      );
+                      // Uses the default anomaly threshold — each track's
+                      // editor screen has its own adjustable threshold that
+                      // doesn't leak back into this list.
+                      final analysis = TrackAnalyzer.analyze(track);
                       final selected = _selected.contains(track.id);
                       return ListTile(
                         selected: selected,
