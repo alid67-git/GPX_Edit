@@ -82,6 +82,7 @@
   "helpUndoExportTitle": "6. Undo and export",
   "helpUndoExportBody": "Every edit can be undone with the undo button at the top of the editor screen. The share icon exports the edited track as a valid GPX file.",
 
+  "changelogV106": "Cutting buttons are now icons, freeing up more room for the map and chart.",
   "changelogV105": "Added bulk delete for multiple selected tracks at once.",
   "changelogV104": "Added multi-language support (Turkish/English/German), Settings and Help screens.",
   "changelogV103": "Fixed a signing issue that prevented Android updates from installing over the previous version; imported tracks are now saved on-device.",

@@ -434,37 +434,30 @@ class _EditorControls extends StatelessWidget {
               labels: RangeLabels('#$startIndex', '#$endIndex'),
               onChanged: onRangeChanged,
             ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                OutlinedButton.icon(
+                IconButton.filledTonal(
                   icon: const Icon(Icons.content_cut),
-                  label: Text(l10n.deleteRangeAction),
+                  tooltip: l10n.deleteRangeAction,
                   onPressed: () {
                     final edited = TrackEditor.deleteRange(track, startIndex, endIndex);
                     appState.updateTrackPoints(track.id, edited.points);
                     onAfterEdit();
                   },
                 ),
-                OutlinedButton.icon(
+                IconButton.filledTonal(
                   icon: const Icon(Icons.crop),
-                  label: Text(l10n.keepRangeAction),
+                  tooltip: l10n.keepRangeAction,
                   onPressed: () {
                     final edited = TrackEditor.keepRange(track, startIndex, endIndex);
                     appState.updateTrackPoints(track.id, edited.points);
                     onAfterEdit();
                   },
                 ),
-              ],
-            ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                OutlinedButton.icon(
+                IconButton.filledTonal(
                   icon: const Icon(Icons.first_page),
-                  label: Text(l10n.deleteBeforePointAction),
+                  tooltip: l10n.deleteBeforePointAction,
                   onPressed: highlightedIndex == null
                       ? null
                       : () {
@@ -473,9 +466,9 @@ class _EditorControls extends StatelessWidget {
                           onAfterEdit();
                         },
                 ),
-                OutlinedButton.icon(
+                IconButton.filledTonal(
                   icon: const Icon(Icons.last_page),
-                  label: Text(l10n.deleteAfterPointAction),
+                  tooltip: l10n.deleteAfterPointAction,
                   onPressed: highlightedIndex == null
                       ? null
                       : () {
@@ -486,7 +479,7 @@ class _EditorControls extends StatelessWidget {
                 ),
               ],
             ),
-            const Divider(height: 20),
+            const Divider(height: 12),
           ],
           Row(
             children: [
