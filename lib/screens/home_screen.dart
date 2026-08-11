@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/gpx_track.dart';
+import '../services/apk_installer.dart';
 import '../services/gpx_parser.dart';
 import '../services/track_analyzer.dart';
 import '../services/update_checker.dart';
@@ -28,6 +29,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final Set<String> _selected = {};
   ReleaseInfo? _availableUpdate;
+  bool _isUpdating = false;
   bool get _selectionMode => _selected.isNotEmpty;
 
   @override
@@ -48,11 +50,40 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// Downloads the APK inside the app and hands it straight to the system
+  /// package installer, so updating feels the same as any other installed
+  /// app (native "install this update?" dialog) instead of leaving the app
+  /// to download in a browser — which also risked reusing a stale cached
+  /// download since every release shares the same asset filename.
   Future<void> _openUpdateLink() async {
     final release = _availableUpdate;
-    if (release == null) return;
-    final uri = Uri.parse(release.apkDownloadUrl ?? release.releaseUrl);
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (release == null || _isUpdating) return;
+    final l10n = AppLocalizations.of(context);
+    final apkUrl = release.apkDownloadUrl;
+    if (apkUrl == null) {
+      // No direct APK asset found on the release — fall back to the
+      // release page in a browser rather than doing nothing.
+      await launchUrl(Uri.parse(release.releaseUrl), mode: LaunchMode.externalApplication);
+      return;
+    }
+
+    setState(() => _isUpdating = true);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.updateDownloading), duration: const Duration(minutes: 2)),
+    );
+    try {
+      await downloadAndInstallApk(apkUrl);
+    } catch (e) {
+      if (mounted) {
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(SnackBar(content: Text(l10n.updateDownloadFailed(e.toString()))));
+      }
+      return;
+    } finally {
+      if (mounted) setState(() => _isUpdating = false);
+    }
+    if (mounted) messenger.hideCurrentSnackBar();
   }
 
   Future<void> _importFiles() async {
@@ -224,6 +255,7 @@ class _HomeScreenState extends State<HomeScreen> {
           if (_availableUpdate != null)
             _UpdateBanner(
               release: _availableUpdate!,
+              isUpdating: _isUpdating,
               onUpdate: _openUpdateLink,
               onDismiss: () => setState(() => _availableUpdate = null),
             ),
@@ -330,30 +362,51 @@ class _HomeScreenState extends State<HomeScreen> {
 
 class _UpdateBanner extends StatelessWidget {
   final ReleaseInfo release;
+  final bool isUpdating;
   final VoidCallback onUpdate;
   final VoidCallback onDismiss;
 
-  const _UpdateBanner({required this.release, required this.onUpdate, required this.onDismiss});
+  const _UpdateBanner({
+    required this.release,
+    required this.isUpdating,
+    required this.onUpdate,
+    required this.onDismiss,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final onContainerColor = Theme.of(context).colorScheme.onPrimaryContainer;
     return Material(
       color: Theme.of(context).colorScheme.primaryContainer,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
           children: [
-            Icon(Icons.system_update, color: Theme.of(context).colorScheme.onPrimaryContainer),
+            Icon(Icons.system_update, color: onContainerColor),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 l10n.updateAvailable(release.version),
-                style: TextStyle(color: Theme.of(context).colorScheme.onPrimaryContainer),
+                style: TextStyle(color: onContainerColor),
               ),
             ),
-            TextButton(onPressed: onUpdate, child: Text(l10n.updateAction)),
-            IconButton(icon: const Icon(Icons.close), tooltip: l10n.dismissTooltip, onPressed: onDismiss),
+            if (isUpdating)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: onContainerColor),
+                ),
+              )
+            else
+              TextButton(onPressed: onUpdate, child: Text(l10n.updateAction)),
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: l10n.dismissTooltip,
+              onPressed: isUpdating ? null : onDismiss,
+            ),
           ],
         ),
       ),
