@@ -44,6 +44,7 @@ class SettingsScreen extends StatelessWidget {
           ),
           const Divider(height: 32),
           _SectionHeader(l10n.changelogSectionTitle),
+          _ChangelogEntry(version: '1.0.8', text: l10n.changelogV108),
           _ChangelogEntry(version: '1.0.7', text: l10n.changelogV107),
           _ChangelogEntry(version: '1.0.6', text: l10n.changelogV106),
           _ChangelogEntry(version: '1.0.5', text: l10n.changelogV105),

@@ -106,6 +106,7 @@
   "helpUndoExportTitle": "6. Geri al ve dışa aktarma",
   "helpUndoExportBody": "Her düzenleme adımı, düzenleme ekranının sağ üstündeki geri al butonuyla geri alınabilir. Paylaş simgesiyle de düzenlenmiş izi geçerli bir GPX dosyası olarak dışa aktarabilir/paylaşabilirsin.",
 
+  "changelogV108": "Test sürümü: kalıcı imzalama anahtarının artık her sürümde tutarlı çalıştığını doğrulamak için — bu sürüm eskisinin üzerine uninstall gerekmeden kurulmalı.",
   "changelogV107": "Test sürümü: kalıcı imzalama anahtarının Android güncellemelerini yerinde kurabildiğini doğrulamak için.",
   "changelogV106": "Kesme butonları ikonlaştırıldı; harita ve grafik için daha fazla yer açıldı.",
   "changelogV105": "Seçim modunda birden fazla izi tek seferde silme eklendi.",

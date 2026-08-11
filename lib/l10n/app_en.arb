@@ -82,6 +82,7 @@
   "helpUndoExportTitle": "6. Undo and export",
   "helpUndoExportBody": "Every edit can be undone with the undo button at the top of the editor screen. The share icon exports the edited track as a valid GPX file.",
 
+  "changelogV108": "Test release: confirming the stable signing key now works consistently across releases — this version should install over the previous one with no uninstall needed.",
   "changelogV107": "Test release: verifying the stable signing key lets Android updates install in place.",
   "changelogV106": "Cutting buttons are now icons, freeing up more room for the map and chart.",
   "changelogV105": "Added bulk delete for multiple selected tracks at once.",
