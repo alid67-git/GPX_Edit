@@ -1,16 +1,19 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/gpx_track.dart';
 import '../services/apk_installer.dart';
 import '../services/gpx_parser.dart';
+import '../services/gpx_writer.dart';
 import '../services/track_analyzer.dart';
 import '../services/track_editor.dart';
 import '../services/update_checker.dart';
@@ -209,6 +212,107 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _selected.clear());
   }
 
+  Future<void> _handleSplitByDay(AppState appState, GpxTrack track) async {
+    final l10n = AppLocalizations.of(context);
+    final parts = TrackEditor.splitByDay(track);
+    if (parts.length <= 1) {
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.splitByDayMenuItem),
+          content: Text(l10n.splitByDaySingleDayMessage),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l10n.close),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    for (var i = 0; i < parts.length; i++) {
+      parts[i].name = '${track.name}${l10n.daySuffix(i + 1)}';
+    }
+
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(l10n.splitByDayChoiceTitle),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, 'save'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(l10n.splitByDaySaveOption),
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, 'splitHere'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(l10n.splitByDaySplitHereOption),
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, 'splitAndSave'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(l10n.splitByDaySplitAndSaveOption),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || !mounted) return;
+
+    final addToList = choice == 'splitHere' || choice == 'splitAndSave';
+    final saveFiles = choice == 'save' || choice == 'splitAndSave';
+
+    if (addToList) {
+      appState.addTracks(parts);
+    }
+    if (saveFiles) {
+      await _exportTracksAsGpx(parts);
+    }
+    if (!mounted) return;
+
+    final message = switch (choice) {
+      'save' => l10n.splitByDaySavedMessage(parts.length),
+      'splitAndSave' => l10n.splitByDaySplitAndSavedMessage(parts.length),
+      _ => l10n.splitByDayResultMessage(parts.length),
+    };
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Same export path as the editor's share button: opens the system share
+  /// sheet so the user can save the GPX files to Downloads, Drive, etc.
+  Future<void> _exportTracksAsGpx(List<GpxTrack> tracks) async {
+    if (tracks.isEmpty) return;
+    final files = <XFile>[];
+    final names = <String>[];
+    for (final track in tracks) {
+      final xml = GpxWriter.writeSingle(track);
+      final safeName = track.name.replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1F]'), '_').trim();
+      final fileName = '${safeName.isEmpty ? 'track' : safeName}.gpx';
+      names.add(fileName);
+      files.add(
+        XFile.fromData(
+          Uint8List.fromList(utf8.encode(xml)),
+          mimeType: 'application/gpx+xml',
+          name: fileName,
+        ),
+      );
+    }
+    await Share.shareXFiles(
+      files,
+      fileNameOverrides: names,
+      text: tracks.length == 1 ? tracks.first.name : tracks.map((t) => t.name).join(', '),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -301,32 +405,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   if (value == 'delete') {
                                     appState.removeTrack(track.id);
                                   } else if (value == 'splitDay') {
-                                    final parts = TrackEditor.splitByDay(track);
-                                    if (parts.length <= 1) {
-                                      if (!context.mounted) return;
-                                      await showDialog<void>(
-                                        context: context,
-                                        builder: (context) => AlertDialog(
-                                          title: Text(l10n.splitByDayMenuItem),
-                                          content: Text(l10n.splitByDaySingleDayMessage),
-                                          actions: [
-                                            FilledButton(
-                                              onPressed: () => Navigator.pop(context),
-                                              child: Text(l10n.close),
-                                            ),
-                                          ],
-                                        ),
-                                      );
-                                    } else {
-                                      for (var i = 0; i < parts.length; i++) {
-                                        parts[i].name = '${track.name}${l10n.daySuffix(i + 1)}';
-                                      }
-                                      appState.addTracks(parts);
-                                      if (!context.mounted) return;
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(content: Text(l10n.splitByDayResultMessage(parts.length))),
-                                      );
-                                    }
+                                    await _handleSplitByDay(appState, track);
                                   } else if (value == 'rename') {
                                     final controller = TextEditingController(text: track.name);
                                     final newName = await showDialog<String>(
