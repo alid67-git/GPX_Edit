@@ -131,6 +131,68 @@ void main() {
     });
   });
 
+  group('TrackEditor.splitByDay', () {
+    test('returns the track unchanged when every point is on the same day', () {
+      final track = _trackOfLength(5);
+      final result = TrackEditor.splitByDay(track);
+      expect(result, [track]);
+    });
+
+    test('returns the track unchanged when no point has a timestamp', () {
+      final track = GpxTrack(
+        name: 't',
+        sourceFileName: 'f.gpx',
+        points: [GpxPoint(lat: 0, lon: 0), GpxPoint(lat: 1, lon: 0)],
+      );
+      final result = TrackEditor.splitByDay(track);
+      expect(result, [track]);
+    });
+
+    test('splits into one track per calendar day', () {
+      // Each cluster is >30h apart from the next, so the split is
+      // unambiguous regardless of the test runner's local timezone.
+      final day1 = DateTime.parse('2026-01-01T08:00:00Z');
+      final day2 = day1.add(const Duration(hours: 30));
+      final day3 = day2.add(const Duration(hours: 30));
+      final track = GpxTrack(
+        name: 'Tour',
+        sourceFileName: 'f.gpx',
+        points: [
+          GpxPoint(lat: 1, lon: 0, time: day1),
+          GpxPoint(lat: 2, lon: 0, time: day1.add(const Duration(seconds: 10))),
+          GpxPoint(lat: 3, lon: 0, time: day2),
+          GpxPoint(lat: 4, lon: 0, time: day3),
+          GpxPoint(lat: 5, lon: 0, time: day3.add(const Duration(seconds: 10))),
+        ],
+      );
+      final result = TrackEditor.splitByDay(track);
+      expect(result.length, 3);
+      expect(result[0].points.map((p) => p.lat), [1.0, 2.0]);
+      expect(result[1].points.map((p) => p.lat), [3.0]);
+      expect(result[2].points.map((p) => p.lat), [4.0, 5.0]);
+      // Each part is a genuinely separate track (own id), not a rename of
+      // the original in place.
+      expect(result.map((t) => t.id).toSet().length, 3);
+    });
+
+    test('a point with no timestamp stays attached to the currently open day', () {
+      final day1 = DateTime.parse('2026-01-01T08:00:00Z');
+      final track = GpxTrack(
+        name: 'Tour',
+        sourceFileName: 'f.gpx',
+        points: [
+          GpxPoint(lat: 1, lon: 0, time: day1),
+          GpxPoint(lat: 2, lon: 0),
+          GpxPoint(lat: 3, lon: 0, time: day1.add(const Duration(hours: 30))),
+        ],
+      );
+      final result = TrackEditor.splitByDay(track);
+      expect(result.length, 2);
+      expect(result[0].points.map((p) => p.lat), [1.0, 2.0]);
+      expect(result[1].points.map((p) => p.lat), [3.0]);
+    });
+  });
+
   group('TrackEditor.merge', () {
     test('sorts merged points chronologically when timestamps are present', () {
       final trackA = _trackOfLength(2, name: 'A', start: DateTime.parse('2026-01-01T08:01:00Z'));

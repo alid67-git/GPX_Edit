@@ -76,6 +76,39 @@ class TrackEditor {
     return (first, second);
   }
 
+  /// Splits a track into one track per calendar day (in local time), for a
+  /// multi-day tour recorded as one continuous file. Points without a
+  /// timestamp stay attached to whichever day is currently open. Returns
+  /// `[track]` unchanged if there's nothing to split — fewer than two
+  /// distinct days, or no timestamped points at all.
+  ///
+  /// The returned tracks all share [track]'s name; callers (which know how
+  /// to localize a "day 1/2/…" suffix) are expected to rename each part.
+  static List<GpxTrack> splitByDay(GpxTrack track) {
+    final points = track.points;
+    if (points.isEmpty) return [track];
+
+    final groups = <List<GpxPoint>>[[]];
+    DateTime? currentDay;
+    for (final p in points) {
+      final day = p.time == null ? null : _dateOnly(p.time!.toLocal());
+      if (day != null && currentDay != null && day != currentDay) {
+        groups.add([]);
+      }
+      if (day != null) currentDay = day;
+      groups.last.add(p);
+    }
+
+    if (groups.length <= 1) return [track];
+
+    return [
+      for (final group in groups)
+        GpxTrack(name: track.name, sourceFileName: track.sourceFileName, points: group),
+    ];
+  }
+
+  static DateTime _dateOnly(DateTime dt) => DateTime(dt.year, dt.month, dt.day);
+
   /// Merges several tracks into a single new track.
   ///
   /// If [sortByTime] is true and every point across all tracks has a

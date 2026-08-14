@@ -12,6 +12,7 @@ import '../models/gpx_track.dart';
 import '../services/apk_installer.dart';
 import '../services/gpx_parser.dart';
 import '../services/track_analyzer.dart';
+import '../services/track_editor.dart';
 import '../services/update_checker.dart';
 import '../state/app_state.dart';
 import '../utils/format_utils.dart';
@@ -299,6 +300,22 @@ class _HomeScreenState extends State<HomeScreen> {
                                 onSelected: (value) async {
                                   if (value == 'delete') {
                                     appState.removeTrack(track.id);
+                                  } else if (value == 'splitDay') {
+                                    final parts = TrackEditor.splitByDay(track);
+                                    final messenger = ScaffoldMessenger.of(context);
+                                    if (parts.length <= 1) {
+                                      messenger.showSnackBar(
+                                        SnackBar(content: Text(l10n.splitByDaySingleDayMessage)),
+                                      );
+                                    } else {
+                                      for (var i = 0; i < parts.length; i++) {
+                                        parts[i].name = '${track.name}${l10n.daySuffix(i + 1)}';
+                                      }
+                                      appState.addTracks(parts);
+                                      messenger.showSnackBar(
+                                        SnackBar(content: Text(l10n.splitByDayResultMessage(parts.length))),
+                                      );
+                                    }
                                   } else if (value == 'rename') {
                                     final controller = TextEditingController(text: track.name);
                                     final newName = await showDialog<String>(
@@ -325,6 +342,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 },
                                 itemBuilder: (context) => [
                                   PopupMenuItem(value: 'rename', child: Text(l10n.renameMenuItem)),
+                                  PopupMenuItem(value: 'splitDay', child: Text(l10n.splitByDayMenuItem)),
                                   PopupMenuItem(value: 'delete', child: Text(l10n.deleteMenuItem)),
                                 ],
                               ),
