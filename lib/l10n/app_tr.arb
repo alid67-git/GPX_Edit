@@ -116,6 +116,7 @@
   "helpUndoExportTitle": "6. Geri al ve dışa aktarma",
   "helpUndoExportBody": "Her düzenleme adımı, düzenleme ekranının sağ üstündeki geri al butonuyla geri alınabilir. Paylaş simgesiyle de düzenlenmiş izi geçerli bir GPX dosyası olarak dışa aktarabilir/paylaşabilirsin.",
 
+  "changelogV1014": "Tek güne ait bir izde \"Günlere Ayır\" seçildiğinde uyarı artık SnackBar yerine açılır pencerede gösteriliyor.",
   "changelogV1013": "İz listesindeki ⋮ menüsüne \"Günlere Ayır\" eklendi — birkaç güne yayılan tek bir izi, güne göre ayrı izlere bölebilirsin.",
   "changelogV1012": "Vurgulanan tek bir noktayı tek dokunuşla silme eklendi; dışa aktarılan dosya adlarındaki Türkçe karakter sorunu (ğ/ş/ı/ö/ü/ç) düzeltildi; ortalama hız artık duraklamaları saymayan bir hareket ortalaması olarak hesaplanıyor.",
   "changelogV1011": "Paylaş ile dışa aktarılan GPX dosyaları artık rastgele bir isim yerine izin adıyla kaydediliyor.",

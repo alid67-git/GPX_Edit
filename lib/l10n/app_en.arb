@@ -89,6 +89,7 @@
   "helpUndoExportTitle": "6. Undo and export",
   "helpUndoExportBody": "Every edit can be undone with the undo button at the top of the editor screen. The share icon exports the edited track as a valid GPX file.",
 
+  "changelogV1014": "When a track is already a single day, \"Split by Day\" now shows a dialog instead of a SnackBar.",
   "changelogV1013": "Added \"Split by Day\" to a track's ⋮ menu — split one track spanning several days into separate per-day tracks.",
   "changelogV1012": "Added a one-tap \"delete this point\" action for the highlighted point; fixed Turkish characters (ğ/ş/ı/ö/ü/ç) getting mangled in exported filenames; average speed is now a moving average that excludes stopped time.",
   "changelogV1011": "GPX files exported via Share now save with the track's name instead of a random one.",
