@@ -302,17 +302,28 @@ class _HomeScreenState extends State<HomeScreen> {
                                     appState.removeTrack(track.id);
                                   } else if (value == 'splitDay') {
                                     final parts = TrackEditor.splitByDay(track);
-                                    final messenger = ScaffoldMessenger.of(context);
                                     if (parts.length <= 1) {
-                                      messenger.showSnackBar(
-                                        SnackBar(content: Text(l10n.splitByDaySingleDayMessage)),
+                                      if (!context.mounted) return;
+                                      await showDialog<void>(
+                                        context: context,
+                                        builder: (context) => AlertDialog(
+                                          title: Text(l10n.splitByDayMenuItem),
+                                          content: Text(l10n.splitByDaySingleDayMessage),
+                                          actions: [
+                                            FilledButton(
+                                              onPressed: () => Navigator.pop(context),
+                                              child: Text(l10n.close),
+                                            ),
+                                          ],
+                                        ),
                                       );
                                     } else {
                                       for (var i = 0; i < parts.length; i++) {
                                         parts[i].name = '${track.name}${l10n.daySuffix(i + 1)}';
                                       }
                                       appState.addTracks(parts);
-                                      messenger.showSnackBar(
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(context).showSnackBar(
                                         SnackBar(content: Text(l10n.splitByDayResultMessage(parts.length))),
                                       );
                                     }
