@@ -46,7 +46,10 @@ class _TrackEditorScreenState extends State<TrackEditorScreen> {
 
   Future<void> _export(GpxTrack track) async {
     final xml = GpxWriter.writeSingle(track);
-    final safeName = track.name.replaceAll(RegExp(r'[^\w\- ]+'), '_').trim();
+    // Strip only characters that are actually illegal in filenames — `\w` is
+    // ASCII-only in Dart's regex, so it was silently mangling Turkish
+    // letters like ğ/ş/ı/ö/ü/ç into underscores.
+    final safeName = track.name.replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1F]'), '_').trim();
     final fileName = '${safeName.isEmpty ? 'track' : safeName}.gpx';
     final bytes = Uint8List.fromList(utf8.encode(xml));
     await Share.shareXFiles(
@@ -479,6 +482,17 @@ class _EditorControls extends StatelessWidget {
                       ? null
                       : () {
                           final edited = TrackEditor.keepRange(track, 0, highlightedIndex!);
+                          appState.updateTrackPoints(track.id, edited.points);
+                          onAfterEdit();
+                        },
+                ),
+                IconButton.filledTonal(
+                  icon: const Icon(Icons.remove_circle_outline),
+                  tooltip: l10n.deleteThisPointAction,
+                  onPressed: highlightedIndex == null
+                      ? null
+                      : () {
+                          final edited = TrackEditor.removeIndices(track, [highlightedIndex!]);
                           appState.updateTrackPoints(track.id, edited.points);
                           onAfterEdit();
                         },

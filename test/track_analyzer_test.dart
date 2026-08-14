@@ -65,6 +65,21 @@ void main() {
       expect(result.stats.totalDistanceMeters, greaterThan(0));
     });
 
+    test('avgSpeedKmh is a moving average that excludes stopped segments', () {
+      final points = [
+        GpxPoint(lat: 41.0000, lon: 29.0000, time: DateTime.parse('2026-01-01T08:00:00Z')),
+        // ~1 km in 60s => 60 km/h (moving).
+        GpxPoint(lat: 41.0090, lon: 29.0000, time: DateTime.parse('2026-01-01T08:01:00Z')),
+        // Stopped for 10 minutes (same position, so ~0 km/h) — should not
+        // count toward the average-speed denominator.
+        GpxPoint(lat: 41.0090, lon: 29.0000, time: DateTime.parse('2026-01-01T08:11:00Z')),
+      ];
+      final result = TrackAnalyzer.analyze(_track(points));
+      // Elapsed-time average would be ~1km / 11min ≈ 5.5 km/h; the moving
+      // average should instead be close to the 60 km/h moving segment.
+      expect(result.stats.avgSpeedKmh, greaterThan(50));
+    });
+
     test('total distance and duration are computed correctly', () {
       final points = [
         GpxPoint(lat: 41.0000, lon: 29.0000, time: DateTime.parse('2026-01-01T08:00:00Z')),

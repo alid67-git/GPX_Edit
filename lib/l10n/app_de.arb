@@ -52,6 +52,7 @@
   "keepRangeAction": "Nur diesen Bereich behalten",
   "deleteBeforePointAction": "Vor diesem Punkt löschen",
   "deleteAfterPointAction": "Nach diesem Punkt löschen",
+  "deleteThisPointAction": "Diesen Punkt löschen",
   "removeAnomaliesAction": "Anomalien automatisch entfernen ({count})",
   "thresholdLabel": "Anomalie-Geschwindigkeitsschwelle: {value} km/h",
 
@@ -76,7 +77,7 @@
   "helpAnomalyTitle": "2. Anomalien erkennen und bereinigen",
   "helpAnomalyBody": "Tippe auf eine Spur, um den Editor zu öffnen. Die App berechnet die Geschwindigkeit zwischen aufeinanderfolgenden Punkten und markiert physikalisch unplausible Sprünge rot (z. B. wenn das Gerät kurz die Position eines Flugzeugs meldet). \"Anomalien automatisch entfernen\" bereinigt sie mit einem Tipp; mit dem Schieberegler darunter kannst du die Empfindlichkeit (km/h-Schwelle) anpassen.",
   "helpCutTitle": "3. Manuelles Schneiden",
-  "helpCutBody": "Wähle mit dem Bereichsregler einen Punktbereich aus und nutze dann \"Diesen Bereich löschen\" oder \"Nur diesen Bereich behalten\". Du kannst auch auf einen Punkt in der Karte oder im Diagramm tippen, um ihn hervorzuheben, und dann \"Vor/Nach diesem Punkt löschen\" verwenden.",
+  "helpCutBody": "Wähle mit dem Bereichsregler einen Punktbereich aus und nutze dann \"Diesen Bereich löschen\" oder \"Nur diesen Bereich behalten\". Du kannst auch auf einen Punkt in der Karte oder im Diagramm tippen, um ihn hervorzuheben, und dann \"Vor/Nach diesem Punkt löschen\" verwenden. Um einen einzelnen Ausreißer im Diagramm zu beheben, tippe ihn an und nutze \"Diesen Punkt löschen\".",
   "helpSyncTitle": "4. Karte ↔ Diagramm-Synchronisierung",
   "helpSyncBody": "Ein Tipp auf die Karte markiert diesen Moment im Geschwindigkeitsdiagramm; ein Tipp oder Ziehen im Diagramm hebt diesen Punkt auf der Karte hervor.",
   "helpMergeTitle": "5. Zusammenführen",
@@ -84,6 +85,7 @@
   "helpUndoExportTitle": "6. Rückgängig machen und exportieren",
   "helpUndoExportBody": "Jeder Bearbeitungsschritt kann über die Rückgängig-Schaltfläche oben im Editor rückgängig gemacht werden. Über das Teilen-Symbol kannst du die bearbeitete Spur als gültige GPX-Datei exportieren/teilen.",
 
+  "changelogV1012": "Aktion \"Diesen Punkt löschen\" für den hervorgehobenen Punkt hinzugefügt; türkische Zeichen (ğ/ş/ı/ö/ü/ç) in exportierten Dateinamen korrigiert; die Durchschnittsgeschwindigkeit ist jetzt ein Bewegungsdurchschnitt ohne Standzeiten.",
   "changelogV1011": "Über Teilen exportierte GPX-Dateien werden jetzt mit dem Namen der Spur statt einem zufälligen Namen gespeichert.",
   "changelogV1010": "Testversion: Ende-zu-Ende-Test des In-App-Update-Ablaufs (Update-Button → Download in der App → Systeminstaller).",
   "changelogV109": "Updates werden jetzt in der App heruntergeladen und direkt an den Systeminstaller übergeben, statt einen Browser zu öffnen.",

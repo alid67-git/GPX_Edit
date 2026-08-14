@@ -7,6 +7,12 @@ import '../utils/geo_utils.dart';
 /// fix, or a paused recording resuming far away).
 const double kDefaultAnomalySpeedThresholdKmh = 150.0;
 
+/// Below this speed a point-to-point segment is treated as "stopped" (red
+/// lights, traffic, rest breaks) rather than actual travel, so it's excluded
+/// from the average-speed calculation — matching how riding/fitness apps
+/// report a "moving average" instead of one dragged down by idle time.
+const double kMovingSpeedThresholdKmh = 2.0;
+
 /// Per-point metrics relative to the previous point.
 class PointMetric {
   final int index;
@@ -70,6 +76,7 @@ class TrackAnalyzer {
 
     double totalDistance = 0;
     double maxSpeed = 0;
+    double movingDurationSeconds = 0;
     bool hasSpeed = false;
 
     for (var i = 0; i < points.length; i++) {
@@ -101,6 +108,8 @@ class TrackAnalyzer {
           hasSpeed = true;
           if (speedKmh > speedThresholdKmh) {
             isAnomaly = true;
+          } else if (speedKmh >= kMovingSpeedThresholdKmh) {
+            movingDurationSeconds += timeDelta;
           }
         } else if (timeDelta <= 0 && distance > 100) {
           // Same/earlier timestamp but a large jump in position: unreliable fix.
@@ -123,8 +132,11 @@ class TrackAnalyzer {
     final endTime = points.isNotEmpty ? points.last.time : null;
     final totalDuration =
         (startTime != null && endTime != null) ? endTime.difference(startTime) : null;
-    final avgSpeedKmh = (totalDuration != null && totalDuration.inMilliseconds > 0)
-        ? totalDistance / (totalDuration.inMilliseconds / 1000.0) * 3.6
+    // A moving average (distance / moving time) rather than distance /
+    // elapsed time, so red lights, traffic and rest stops don't drag the
+    // reported average speed down to something unrepresentative of the ride.
+    final avgSpeedKmh = movingDurationSeconds > 0
+        ? totalDistance / movingDurationSeconds * 3.6
         : null;
 
     return TrackAnalysis(

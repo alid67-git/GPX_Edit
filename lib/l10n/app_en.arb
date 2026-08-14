@@ -52,6 +52,7 @@
   "keepRangeAction": "Keep Only This Range",
   "deleteBeforePointAction": "Delete Before This Point",
   "deleteAfterPointAction": "Delete After This Point",
+  "deleteThisPointAction": "Delete This Point",
   "removeAnomaliesAction": "Auto-Remove Anomalies ({count})",
   "thresholdLabel": "Anomaly speed threshold: {value} km/h",
 
@@ -76,7 +77,7 @@
   "helpAnomalyTitle": "2. Detect and clean anomalies",
   "helpAnomalyBody": "Tapping a track opens the editor. The app computes the speed between consecutive points and flags physically implausible jumps in red (e.g. a device briefly reporting a plane's position). \"Auto-Remove Anomalies\" clears them in one tap; the slider below lets you adjust the sensitivity (km/h threshold).",
   "helpCutTitle": "3. Manual cutting",
-  "helpCutBody": "Use the range slider to select a span of points, then \"Delete This Range\" or \"Keep Only This Range\". You can also tap a point on the map or chart to highlight it, then use \"Delete Before/After This Point\".",
+  "helpCutBody": "Use the range slider to select a span of points, then \"Delete This Range\" or \"Keep Only This Range\". You can also tap a point on the map or chart to highlight it, then use \"Delete Before/After This Point\". To fix a single spike on the chart, tap it and use \"Delete This Point\" to remove it in one tap.",
   "helpSyncTitle": "4. Map ↔ chart sync",
   "helpSyncBody": "Tapping the map highlights that moment on the speed chart; tapping or dragging on the chart highlights that point on the map.",
   "helpMergeTitle": "5. Merging",
@@ -84,6 +85,7 @@
   "helpUndoExportTitle": "6. Undo and export",
   "helpUndoExportBody": "Every edit can be undone with the undo button at the top of the editor screen. The share icon exports the edited track as a valid GPX file.",
 
+  "changelogV1012": "Added a one-tap \"delete this point\" action for the highlighted point; fixed Turkish characters (ğ/ş/ı/ö/ü/ç) getting mangled in exported filenames; average speed is now a moving average that excludes stopped time.",
   "changelogV1011": "GPX files exported via Share now save with the track's name instead of a random one.",
   "changelogV1010": "Test release: end-to-end test of the in-app update flow (Update button → in-app download → system installer).",
   "changelogV109": "Updates now download inside the app and go straight to the system installer, instead of opening a browser.",
