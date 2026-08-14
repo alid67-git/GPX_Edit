@@ -84,6 +84,7 @@
   "helpUndoExportTitle": "6. Rückgängig machen und exportieren",
   "helpUndoExportBody": "Jeder Bearbeitungsschritt kann über die Rückgängig-Schaltfläche oben im Editor rückgängig gemacht werden. Über das Teilen-Symbol kannst du die bearbeitete Spur als gültige GPX-Datei exportieren/teilen.",
 
+  "changelogV1011": "Über Teilen exportierte GPX-Dateien werden jetzt mit dem Namen der Spur statt einem zufälligen Namen gespeichert.",
   "changelogV1010": "Testversion: Ende-zu-Ende-Test des In-App-Update-Ablaufs (Update-Button → Download in der App → Systeminstaller).",
   "changelogV109": "Updates werden jetzt in der App heruntergeladen und direkt an den Systeminstaller übergeben, statt einen Browser zu öffnen.",
   "changelogV108": "Testversion: Bestätigung, dass der stabile Signaturschlüssel jetzt zuverlässig funktioniert — diese Version sollte ohne Deinstallation über die vorherige installiert werden können.",

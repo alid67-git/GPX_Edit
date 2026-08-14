@@ -47,15 +47,21 @@ class _TrackEditorScreenState extends State<TrackEditorScreen> {
   Future<void> _export(GpxTrack track) async {
     final xml = GpxWriter.writeSingle(track);
     final safeName = track.name.replaceAll(RegExp(r'[^\w\- ]+'), '_').trim();
+    final fileName = '${safeName.isEmpty ? 'track' : safeName}.gpx';
     final bytes = Uint8List.fromList(utf8.encode(xml));
     await Share.shareXFiles(
       [
         XFile.fromData(
           bytes,
           mimeType: 'application/gpx+xml',
-          name: '${safeName.isEmpty ? 'track' : safeName}.gpx',
+          name: fileName,
         ),
       ],
+      // XFile.fromData's `name` is a web-only affordance — on Android/iOS
+      // the file has no real path yet, so share_plus can't derive a name
+      // from it and falls back to a random one. fileNameOverrides is the
+      // parameter share_plus actually honors on those platforms.
+      fileNameOverrides: [fileName],
       text: track.name,
     );
   }

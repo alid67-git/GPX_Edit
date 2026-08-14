@@ -84,6 +84,7 @@
   "helpUndoExportTitle": "6. Undo and export",
   "helpUndoExportBody": "Every edit can be undone with the undo button at the top of the editor screen. The share icon exports the edited track as a valid GPX file.",
 
+  "changelogV1011": "GPX files exported via Share now save with the track's name instead of a random one.",
   "changelogV1010": "Test release: end-to-end test of the in-app update flow (Update button → in-app download → system installer).",
   "changelogV109": "Updates now download inside the app and go straight to the system installer, instead of opening a browser.",
   "changelogV108": "Test release: confirming the stable signing key now works consistently across releases — this version should install over the previous one with no uninstall needed.",

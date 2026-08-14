@@ -109,6 +109,7 @@
   "helpUndoExportTitle": "6. Geri al ve dışa aktarma",
   "helpUndoExportBody": "Her düzenleme adımı, düzenleme ekranının sağ üstündeki geri al butonuyla geri alınabilir. Paylaş simgesiyle de düzenlenmiş izi geçerli bir GPX dosyası olarak dışa aktarabilir/paylaşabilirsin.",
 
+  "changelogV1011": "Paylaş ile dışa aktarılan GPX dosyaları artık rastgele bir isim yerine izin adıyla kaydediliyor.",
   "changelogV1010": "Test sürümü: uygulama içi güncelleme akışını (Güncelle tuşu → uygulama içinde indirme → sistem yükleyicisi) uçtan uca test etmek için.",
   "changelogV109": "Güncelleme artık tarayıcıya yönlendirmeden, uygulama içinden indirilip doğrudan sistem yükleyicisine gönderiliyor.",
   "changelogV108": "Test sürümü: kalıcı imzalama anahtarının artık her sürümde tutarlı çalıştığını doğrulamak için — bu sürüm eskisinin üzerine uninstall gerekmeden kurulmalı.",
