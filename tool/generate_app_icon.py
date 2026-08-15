@@ -251,11 +251,19 @@ def main() -> None:
     resize(master, SIZE, ROOT / "assets/icon/app_icon.png")
     resize(maskable, SIZE, ROOT / "assets/icon/app_icon_maskable.png")
 
+    # PWA / browser icons (rounded master is fine in browsers that honor alpha)
     resize(master, 192, ROOT / "web/icons/Icon-192.png")
     resize(master, 512, ROOT / "web/icons/Icon-512.png")
     resize(maskable, 192, ROOT / "web/icons/Icon-maskable-192.png")
     resize(maskable, 512, ROOT / "web/icons/Icon-maskable-512.png")
     resize(master, 32, ROOT / "web/favicon.png")
+
+    # iPhone Safari "Add to Home Screen" needs opaque full-bleed PNGs.
+    # Transparent corners become black on iOS; Apple applies its own mask.
+    # Prefer web/apple-touch-icon.png (discovered + linked from index.html).
+    resize(maskable, 180, ROOT / "web/apple-touch-icon.png", opaque_bg=TEAL)
+    resize(maskable, 180, ROOT / "web/icons/Icon-180.png", opaque_bg=TEAL)
+    resize(maskable, 192, ROOT / "web/icons/Icon-192-opaque.png", opaque_bg=TEAL)
 
     for folder, size in {
         "mipmap-mdpi": 48,
