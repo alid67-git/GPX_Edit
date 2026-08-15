@@ -99,6 +99,7 @@
   "helpUndoExportTitle": "6. Rückgängig machen und exportieren",
   "helpUndoExportBody": "Jeder Bearbeitungsschritt kann über die Rückgängig-Schaltfläche oben im Editor rückgängig gemacht werden. Über das Teilen-Symbol kannst du die bearbeitete Spur als gültige GPX-Datei exportieren/teilen.",
 
+  "changelogV1016": "Neues App-Symbol (GPS-Pin + Bearbeitungsstift) und apple-touch-icon für „Zum Home-Bildschirm“ in Safari auf dem iPhone.",
   "changelogV1015": "\"Nach Tagen aufteilen\" bietet jetzt drei Optionen: Tage speichern, hier aufteilen oder hier aufteilen und speichern.",
   "changelogV1014": "Bei einer Spur, die bereits nur einen Tag umfasst, zeigt \"Nach Tagen aufteilen\" jetzt einen Dialog statt einer SnackBar.",
   "changelogV1013": "\"Nach Tagen aufteilen\" zum ⋮-Menü einer Spur hinzugefügt — teilt eine mehrtägige Spur in einzelne Tagesspuren auf.",
