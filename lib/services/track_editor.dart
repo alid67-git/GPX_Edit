@@ -82,8 +82,9 @@ class TrackEditor {
   /// `[track]` unchanged if there's nothing to split — fewer than two
   /// distinct days, or no timestamped points at all.
   ///
-  /// The returned tracks all share [track]'s name; callers (which know how
-  /// to localize a "day 1/2/…" suffix) are expected to rename each part.
+  /// Each part is named `{original}_dd.MM.yyyy` from that day's first
+  /// timestamped point (e.g. `Tour_23.10.2026`), so list entries and
+  /// exported filenames show which calendar day they belong to.
   static List<GpxTrack> splitByDay(GpxTrack track) {
     final points = track.points;
     if (points.isEmpty) return [track];
@@ -102,9 +103,29 @@ class TrackEditor {
     if (groups.length <= 1) return [track];
 
     return [
-      for (final group in groups)
-        GpxTrack(name: track.name, sourceFileName: track.sourceFileName, points: group),
+      for (var i = 0; i < groups.length; i++)
+        GpxTrack(
+          name: _dayPartName(track.name, groups[i], i + 1),
+          sourceFileName: track.sourceFileName,
+          points: groups[i],
+        ),
     ];
+  }
+
+  /// Formats a calendar day as `dd.MM.yyyy` for split-by-day track / file names.
+  static String formatDayDate(DateTime localDay) {
+    final d = localDay.day.toString().padLeft(2, '0');
+    final m = localDay.month.toString().padLeft(2, '0');
+    return '$d.$m.${localDay.year}';
+  }
+
+  static String _dayPartName(String baseName, List<GpxPoint> dayPoints, int dayIndex) {
+    for (final p in dayPoints) {
+      if (p.time != null) {
+        return '${baseName}_${formatDayDate(p.time!.toLocal())}';
+      }
+    }
+    return '${baseName}_$dayIndex';
   }
 
   static DateTime _dateOnly(DateTime dt) => DateTime(dt.year, dt.month, dt.day);

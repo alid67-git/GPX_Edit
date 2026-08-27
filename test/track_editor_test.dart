@@ -173,6 +173,10 @@ void main() {
       // Each part is a genuinely separate track (own id), not a rename of
       // the original in place.
       expect(result.map((t) => t.id).toSet().length, 3);
+      // Names end with the calendar day so exports show which day they are.
+      expect(result[0].name, 'Tour_${TrackEditor.formatDayDate(day1.toLocal())}');
+      expect(result[1].name, 'Tour_${TrackEditor.formatDayDate(day2.toLocal())}');
+      expect(result[2].name, 'Tour_${TrackEditor.formatDayDate(day3.toLocal())}');
     });
 
     test('a point with no timestamp stays attached to the currently open day', () {
