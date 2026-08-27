@@ -233,9 +233,8 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    for (var i = 0; i < parts.length; i++) {
-      parts[i].name = '${track.name}${l10n.daySuffix(i + 1)}';
-    }
+    // Parts are already named with a `_dd.MM.yyyy` day suffix in
+    // [TrackEditor.splitByDay] (used both in the list and when exporting).
 
     final choice = await showDialog<String>(
       context: context,

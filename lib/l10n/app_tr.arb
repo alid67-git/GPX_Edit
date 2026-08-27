@@ -124,6 +124,7 @@
   "helpUndoExportTitle": "6. Geri al ve dışa aktarma",
   "helpUndoExportBody": "Her düzenleme adımı, düzenleme ekranının sağ üstündeki geri al butonuyla geri alınabilir. Paylaş simgesiyle de düzenlenmiş izi geçerli bir GPX dosyası olarak dışa aktarabilir/paylaşabilirsin.",
 
+  "changelogV1017": "Günlere ayırınca her parçanın adına ve dosya adına gün tarihi eklenir (ör. Tour_23.10.2026).",
   "changelogV1016": "Uygulama ikonu yenilendi (GPS pini + düzenleme kalemi); iPhone Safari Ana Ekrana Ekle için apple-touch-icon eklendi.",
   "changelogV1015": "\"Günlere Ayır\" artık üç seçenek sunuyor: günleri kaydet, buraya ayır, veya buraya ayır ve kaydet.",
   "changelogV1014": "Tek güne ait bir izde \"Günlere Ayır\" seçildiğinde uyarı artık SnackBar yerine açılır pencerede gösteriliyor.",
