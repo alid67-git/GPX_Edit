@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -12,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../l10n/app_localizations.dart';
 import '../models/gpx_track.dart';
 import '../services/apk_installer.dart';
+import '../services/file_intent_service.dart';
 import '../services/gpx_parser.dart';
 import '../services/gpx_writer.dart';
 import '../services/track_analyzer.dart';
@@ -34,6 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final Set<String> _selected = {};
   ReleaseInfo? _availableUpdate;
   bool _isUpdating = false;
+  StreamSubscription<OpenedGpxFile>? _openedFileSub;
   bool get _selectionMode => _selected.isNotEmpty;
 
   @override
@@ -43,6 +46,56 @@ class _HomeScreenState extends State<HomeScreen> {
     // Releases ourselves. Not meaningful on web, which is already always
     // the latest deploy.
     if (!kIsWeb) _checkForUpdate();
+    // Handles the app being opened directly on a .gpx file — "Open with"
+    // from a file manager, a browser download, another app's share sheet,
+    // etc. (see AndroidManifest.xml + MainActivity.kt). Not applicable on
+    // web, which has no such file-association intents.
+    if (!kIsWeb) _listenForOpenedFiles();
+  }
+
+  void _listenForOpenedFiles() {
+    FileIntentService.consumeInitialFile().then(_importOpenedFile);
+    _openedFileSub = FileIntentService.onFileOpened.listen(_importOpenedFile);
+  }
+
+  Future<void> _importOpenedFile(OpenedGpxFile? file) async {
+    if (file == null) return;
+    final appState = context.read<AppState>();
+    // Wait for any previously saved tracks to finish restoring first, so
+    // this doesn't race `AppState._loadPersisted` and get overwritten.
+    await appState.ready;
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    final fileName = file.name ?? 'route.gpx';
+    try {
+      final content = utf8.decode(file.bytes, allowMalformed: true);
+      final imported = GpxParser.parse(content, sourceFileName: fileName);
+      appState.addTracks(imported);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.importedCount(imported.length))),
+      );
+      // A single imported track almost always means the user tapped one
+      // specific route to look at — jump straight into its editor instead
+      // of leaving them to find it in the list.
+      if (imported.length == 1) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => TrackEditorScreen(trackId: imported.first.id)),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.someFilesFailed('$fileName: $e'))),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _openedFileSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _checkForUpdate() async {

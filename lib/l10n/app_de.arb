@@ -87,7 +87,7 @@
   "helpTitle": "Hilfe",
   "helpIntro": "GPX Editor hilft dir, fehlerhafte Punkte in deinen GPS-Spuren zu bereinigen, sie zu schneiden und zusammenzuführen. So funktioniert's:",
   "helpImportTitle": "1. Spur importieren",
-  "helpImportBody": "Tippe auf dem Startbildschirm auf +, um eine oder mehrere .gpx-Dateien auszuwählen. Jede importierte Spur erscheint in der Liste.",
+  "helpImportBody": "Tippe auf dem Startbildschirm auf +, um eine oder mehrere .gpx-Dateien auszuwählen. Du kannst eine .gpx-Datei auch direkt aus einem Dateimanager, einem Browser-Download oder dem Teilen-Menü einer anderen App öffnen — wähle GPX Editör in der Liste \"Öffnen mit\", falls es nicht automatisch vorausgewählt ist. Jede importierte Spur erscheint in der Liste.",
   "helpAnomalyTitle": "2. Anomalien erkennen und bereinigen",
   "helpAnomalyBody": "Tippe auf eine Spur, um den Editor zu öffnen. Die App berechnet die Geschwindigkeit zwischen aufeinanderfolgenden Punkten und markiert physikalisch unplausible Sprünge rot (z. B. wenn das Gerät kurz die Position eines Flugzeugs meldet). \"Anomalien automatisch entfernen\" bereinigt sie mit einem Tipp; mit dem Schieberegler darunter kannst du die Empfindlichkeit (km/h-Schwelle) anpassen.",
   "helpCutTitle": "3. Manuelles Schneiden",

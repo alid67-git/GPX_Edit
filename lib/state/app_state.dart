@@ -15,6 +15,7 @@ class AppState extends ChangeNotifier {
   final List<GpxTrack> _tracks = [];
   final Map<String, List<List<GpxPoint>>> _undoStacks = {};
   bool _isLoaded = false;
+  final Completer<void> _readyCompleter = Completer<void>();
 
   AppState() {
     _loadPersisted();
@@ -25,6 +26,12 @@ class AppState extends ChangeNotifier {
   /// empty-state message while restoring is still in progress.
   bool get isLoaded => _isLoaded;
 
+  /// Resolves once the initial load from local storage has finished.
+  /// Callers that add tracks very early (e.g. a GPX file the app was
+  /// launched to open) should await this first so they don't race the
+  /// restore and get silently overwritten.
+  Future<void> get ready => _readyCompleter.future;
+
   List<GpxTrack> get tracks => List.unmodifiable(_tracks);
 
   GpxTrack trackById(String id) => _tracks.firstWhere((t) => t.id == id);
@@ -34,6 +41,7 @@ class AppState extends ChangeNotifier {
     _tracks.addAll(restored);
     _isLoaded = true;
     notifyListeners();
+    if (!_readyCompleter.isCompleted) _readyCompleter.complete();
   }
 
   void addTracks(List<GpxTrack> newTracks) {
