@@ -14,6 +14,7 @@ import '../models/gpx_track.dart';
 import '../services/apk_installer.dart';
 import '../services/gpx_parser.dart';
 import '../services/gpx_writer.dart';
+import '../services/incoming_gpx.dart';
 import '../services/track_analyzer.dart';
 import '../services/track_editor.dart';
 import '../services/update_checker.dart';
@@ -43,6 +44,55 @@ class _HomeScreenState extends State<HomeScreen> {
     // Releases ourselves. Not meaningful on web, which is already always
     // the latest deploy.
     if (!kIsWeb) _checkForUpdate();
+    // Picks up a .gpx file the user opened/shared from another app (file
+    // manager, browser, or an app like RideAtlas) — see MainActivity.kt
+    // and IncomingGpxChannel. A no-op off Android.
+    _consumePendingIncomingFile();
+    IncomingGpxChannel.listen(_handleIncomingGpxFile);
+  }
+
+  Future<void> _consumePendingIncomingFile() async {
+    final file = await IncomingGpxChannel.consumeInitialFile();
+    if (file != null) await _handleIncomingGpxFile(file);
+  }
+
+  /// Imports a single file handed over by [IncomingGpxChannel] and, when it
+  /// contains exactly one track, jumps straight into its editor — opening a
+  /// route from another app should feel like opening it, not just adding it
+  /// to a list the user then has to tap through.
+  Future<void> _handleIncomingGpxFile(IncomingGpxFile file) async {
+    if (!mounted) return;
+    final appState = context.read<AppState>();
+    // Wait for the persisted tracks to finish loading first, so saving the
+    // newly imported track doesn't briefly overwrite them on disk.
+    while (!appState.isLoaded) {
+      await Future.delayed(const Duration(milliseconds: 50));
+      if (!mounted) return;
+    }
+
+    final l10n = AppLocalizations.of(context);
+    try {
+      final content = utf8.decode(file.bytes, allowMalformed: true);
+      final imported = GpxParser.parse(content, sourceFileName: file.name);
+      if (imported.isEmpty) return;
+      appState.addTracks(imported);
+      if (!mounted) return;
+      if (imported.length == 1) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => TrackEditorScreen(trackId: imported.first.id)),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.importedCount(imported.length))),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.someFilesFailed('${file.name}: $e'))),
+      );
+    }
   }
 
   Future<void> _checkForUpdate() async {

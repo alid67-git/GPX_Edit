@@ -99,6 +99,7 @@
   "helpUndoExportTitle": "6. Undo and export",
   "helpUndoExportBody": "Every edit can be undone with the undo button at the top of the editor screen. The share icon exports the edited track as a valid GPX file.",
 
+  "changelogV1018": "On Android, GPX Editor now shows up as an option (not just apps like RideAtlas) when opening/sharing a .gpx file from another app — the track opens straight in the editor.",
   "changelogV1017": "Split by Day now appends each part's calendar date to the track and file name (e.g. Tour_23.10.2026).",
   "changelogV1016": "Refreshed the app icon (GPS pin + edit pencil) and added an apple-touch-icon for iPhone Safari Add to Home Screen.",
   "changelogV1015": "\"Split by Day\" now offers three choices: save the days, split them here, or split here and save.",
