@@ -99,6 +99,7 @@
   "helpUndoExportTitle": "6. Rückgängig machen und exportieren",
   "helpUndoExportBody": "Jeder Bearbeitungsschritt kann über die Rückgängig-Schaltfläche oben im Editor rückgängig gemacht werden. Über das Teilen-Symbol kannst du die bearbeitete Spur als gültige GPX-Datei exportieren/teilen.",
 
+  "changelogV1018": "Auf Android erscheint GPX Editor jetzt als Option (nicht nur Apps wie RideAtlas), wenn du eine .gpx-Datei aus einer anderen App öffnest/teilst — die Spur öffnet sich direkt im Editor.",
   "changelogV1017": "„Nach Tagen aufteilen“ hängt an Spur- und Dateiname das Kalenderdatum an (z. B. Tour_23.10.2026).",
   "changelogV1016": "Neues App-Symbol (GPS-Pin + Bearbeitungsstift) und apple-touch-icon für „Zum Home-Bildschirm“ in Safari auf dem iPhone.",
   "changelogV1015": "\"Nach Tagen aufteilen\" bietet jetzt drei Optionen: Tage speichern, hier aufteilen oder hier aufteilen und speichern.",

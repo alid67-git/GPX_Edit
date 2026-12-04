@@ -124,6 +124,7 @@
   "helpUndoExportTitle": "6. Geri al ve dışa aktarma",
   "helpUndoExportBody": "Her düzenleme adımı, düzenleme ekranının sağ üstündeki geri al butonuyla geri alınabilir. Paylaş simgesiyle de düzenlenmiş izi geçerli bir GPX dosyası olarak dışa aktarabilir/paylaşabilirsin.",
 
+  "changelogV1018": "Android'de artık bir .gpx dosyasını başka bir uygulamadan (dosya yöneticisi, tarayıcı veya RideAtlas gibi bir uygulama) \"Aç\"/\"Paylaş\" ile açtığında GPX Editör de seçenekler arasında çıkıyor ve iz doğrudan düzenleme ekranında açılıyor.",
   "changelogV1017": "Günlere ayırınca her parçanın adına ve dosya adına gün tarihi eklenir (ör. Tour_23.10.2026).",
   "changelogV1016": "Uygulama ikonu yenilendi (GPS pini + düzenleme kalemi); iPhone Safari Ana Ekrana Ekle için apple-touch-icon eklendi.",
   "changelogV1015": "\"Günlere Ayır\" artık üç seçenek sunuyor: günleri kaydet, buraya ayır, veya buraya ayır ve kaydet.",
