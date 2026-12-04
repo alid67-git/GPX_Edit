@@ -112,7 +112,7 @@
   "helpTitle": "Yardım",
   "helpIntro": "GPX Editör, GPS izlerinizdeki hatalı noktaları temizlemenize, izleri kesmenize ve birleştirmenize yardımcı olur. İşte adım adım nasıl kullanılacağı:",
   "helpImportTitle": "1. İz içe aktarma",
-  "helpImportBody": "Ana ekrandaki + butonuna dokunarak bir veya birden fazla .gpx dosyası seçebilirsin. İçe aktarılan her iz listede görünür.",
+  "helpImportBody": "Ana ekrandaki + butonuna dokunarak bir veya birden fazla .gpx dosyası seçebilirsin. Bir .gpx dosyasını dosya yöneticisinden, tarayıcı indirmesinden veya başka bir uygulamanın paylaşım menüsünden de doğrudan açabilirsin — \"Birlikte aç\" listesinde otomatik seçilmemişse GPX Editör'ü seç. İçe aktarılan her iz listede görünür.",
   "helpAnomalyTitle": "2. Anomali tespiti ve temizleme",
   "helpAnomalyBody": "Bir ize dokunduğunda düzenleme ekranı açılır. Uygulama, ardışık noktalar arasındaki hızı hesaplayarak (örn. bir uçağa binerken oluşan sıçramalar gibi) fiziksel olarak mantıksız sıçramaları kırmızı ile işaretler. \"Anomalileri Otomatik Kaldır\" butonu bunları tek dokunuşla temizler; alttaki kaydırıcıyla hassasiyeti (km/s eşiği) ayarlayabilirsin.",
   "helpCutTitle": "3. Elle kesme",

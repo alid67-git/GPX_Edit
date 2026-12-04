@@ -87,7 +87,7 @@
   "helpTitle": "Help",
   "helpIntro": "GPX Editor helps you clean up bad points in your GPS tracks, cut them, and merge them together. Here's how to use it:",
   "helpImportTitle": "1. Import a track",
-  "helpImportBody": "Tap the + button on the home screen to pick one or more .gpx files. Every imported track shows up in the list.",
+  "helpImportBody": "Tap the + button on the home screen to pick one or more .gpx files. You can also open a .gpx file straight from a file manager, browser download, or another app's share sheet — pick GPX Editör from the \"Open with\" list if it isn't offered by default. Every imported track shows up in the list.",
   "helpAnomalyTitle": "2. Detect and clean anomalies",
   "helpAnomalyBody": "Tapping a track opens the editor. The app computes the speed between consecutive points and flags physically implausible jumps in red (e.g. a device briefly reporting a plane's position). \"Auto-Remove Anomalies\" clears them in one tap; the slider below lets you adjust the sensitivity (km/h threshold).",
   "helpCutTitle": "3. Manual cutting",
