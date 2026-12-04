@@ -20,6 +20,10 @@ jobs:
           flutter-version: '3.44.9'
           channel: stable
       - run: flutter pub get
+      - name: Ensure web version stamps match pubspec
+        run: |
+          python3 tool/sync_web_version.py
+          git diff --exit-code -- web/app_version.js web/sw.js web/index.html
       - run: flutter analyze
       - run: flutter test
 
@@ -78,7 +82,9 @@ jobs:
           flutter-version: '3.44.9'
           channel: stable
       - run: flutter pub get
-      - run: flutter build web --release --base-href /${{ github.event.repository.name }}/
+      - name: Sync web shell version from pubspec
+        run: python3 tool/sync_web_version.py
+      - run: flutter build web --release --pwa-strategy=none --base-href /${{ github.event.repository.name }}/
       - name: Deploy to GitHub Pages (gh-pages branch)
         uses: peaceiris/actions-gh-pages@v4
         with:

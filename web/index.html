@@ -35,8 +35,23 @@
 
   <title>GPX Editör</title>
   <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="update.css?v=1.0.18">
 </head>
 <body>
+  <!-- Web update banner: shown by update.js when a waiting service worker is ready. -->
+  <div
+    id="gpx-update-banner"
+    role="alert"
+    aria-live="polite"
+    aria-atomic="true"
+  >
+    <div id="gpx-update-msg" class="gpx-update-msg">Yeni sürüm hazır</div>
+    <div class="gpx-update-actions">
+      <button type="button" id="gpx-update-btn" class="gpx-update-primary">Güncelle</button>
+      <button type="button" id="gpx-update-dismiss">Kapat</button>
+    </div>
+  </div>
+
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
@@ -45,6 +60,8 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <script src="app_version.js?v=1.0.18"></script>
+  <script src="update.js?v=1.0.18"></script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

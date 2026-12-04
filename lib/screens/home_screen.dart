@@ -43,8 +43,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     // Sideloaded APKs have no store to auto-update from, so check GitHub
-    // Releases ourselves. Not meaningful on web, which is already always
-    // the latest deploy.
+    // Releases ourselves. Web uses the bottom HTML banner + service worker
+    // (web/update.js) instead of this APK flow.
     if (!kIsWeb) _checkForUpdate();
     // Handles the app being opened directly on a .gpx file — "Open with"
     // from a file manager, a browser download, another app's share sheet,
@@ -407,104 +407,102 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ],
       ),
-      body: Column(
-        children: [
-          if (_availableUpdate != null)
-            _UpdateBanner(
-              release: _availableUpdate!,
-              isUpdating: _isUpdating,
-              onUpdate: _openUpdateLink,
-              onDismiss: () => setState(() => _availableUpdate = null),
-            ),
-          Expanded(
-            child: !appState.isLoaded
-                ? const Center(child: CircularProgressIndicator())
-                : tracks.isEmpty
-                ? const _EmptyState()
-                : ListView.builder(
-                    itemCount: tracks.length,
-                    itemBuilder: (context, index) {
-                      final track = tracks[index];
-                      // Uses the default anomaly threshold — each track's
-                      // editor screen has its own adjustable threshold that
-                      // doesn't leak back into this list.
-                      final analysis = TrackAnalyzer.analyze(track);
-                      final selected = _selected.contains(track.id);
-                      final summary = l10n.trackSummary(
-                        track.points.length,
-                        formatDistance(analysis.stats.totalDistanceMeters),
-                        formatDuration(
-                          analysis.stats.totalDuration,
-                          hourAbbr: l10n.durationHourAbbr,
-                          minuteAbbr: l10n.durationMinuteAbbr,
-                          secondAbbr: l10n.durationSecondAbbr,
-                        ),
-                      );
-                      final anomalySuffix = analysis.stats.anomalyCount > 0
-                          ? l10n.trackSummaryAnomalySuffix(analysis.stats.anomalyCount)
-                          : '';
-                      return ListTile(
-                        selected: selected,
-                        leading: _selectionMode
-                            ? Checkbox(value: selected, onChanged: (_) => _toggleSelected(track.id))
-                            : const CircleAvatar(child: Icon(Icons.route)),
-                        title: Text(track.name),
-                        subtitle: Text('$summary$anomalySuffix'),
-                        trailing: _selectionMode
-                            ? null
-                            : PopupMenuButton<String>(
-                                onSelected: (value) async {
-                                  if (value == 'delete') {
-                                    appState.removeTrack(track.id);
-                                  } else if (value == 'splitDay') {
-                                    await _handleSplitByDay(appState, track);
-                                  } else if (value == 'rename') {
-                                    final controller = TextEditingController(text: track.name);
-                                    final newName = await showDialog<String>(
-                                      context: context,
-                                      builder: (context) => AlertDialog(
-                                        title: Text(l10n.renameDialogTitle),
-                                        content: TextField(controller: controller, autofocus: true),
-                                        actions: [
-                                          TextButton(
-                                            onPressed: () => Navigator.pop(context),
-                                            child: Text(l10n.cancel),
-                                          ),
-                                          FilledButton(
-                                            onPressed: () => Navigator.pop(context, controller.text),
-                                            child: Text(l10n.save),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                    if (newName != null && newName.trim().isNotEmpty) {
-                                      appState.renameTrack(track.id, newName.trim());
-                                    }
-                                  }
-                                },
-                                itemBuilder: (context) => [
-                                  PopupMenuItem(value: 'rename', child: Text(l10n.renameMenuItem)),
-                                  PopupMenuItem(value: 'splitDay', child: Text(l10n.splitByDayMenuItem)),
-                                  PopupMenuItem(value: 'delete', child: Text(l10n.deleteMenuItem)),
-                                ],
-                              ),
-                        onLongPress: () => _toggleSelected(track.id),
-                        onTap: () {
-                          if (_selectionMode) {
-                            _toggleSelected(track.id);
-                          } else {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(builder: (_) => TrackEditorScreen(trackId: track.id)),
-                            );
-                          }
-                        },
-                      );
-                    },
+      body: !appState.isLoaded
+          ? const Center(child: CircularProgressIndicator())
+          : tracks.isEmpty
+          ? const _EmptyState()
+          : ListView.builder(
+              itemCount: tracks.length,
+              itemBuilder: (context, index) {
+                final track = tracks[index];
+                // Uses the default anomaly threshold — each track's
+                // editor screen has its own adjustable threshold that
+                // doesn't leak back into this list.
+                final analysis = TrackAnalyzer.analyze(track);
+                final selected = _selected.contains(track.id);
+                final summary = l10n.trackSummary(
+                  track.points.length,
+                  formatDistance(analysis.stats.totalDistanceMeters),
+                  formatDuration(
+                    analysis.stats.totalDuration,
+                    hourAbbr: l10n.durationHourAbbr,
+                    minuteAbbr: l10n.durationMinuteAbbr,
+                    secondAbbr: l10n.durationSecondAbbr,
                   ),
-          ),
-        ],
-      ),
+                );
+                final anomalySuffix = analysis.stats.anomalyCount > 0
+                    ? l10n.trackSummaryAnomalySuffix(analysis.stats.anomalyCount)
+                    : '';
+                return ListTile(
+                  selected: selected,
+                  leading: _selectionMode
+                      ? Checkbox(value: selected, onChanged: (_) => _toggleSelected(track.id))
+                      : const CircleAvatar(child: Icon(Icons.route)),
+                  title: Text(track.name),
+                  subtitle: Text('$summary$anomalySuffix'),
+                  trailing: _selectionMode
+                      ? null
+                      : PopupMenuButton<String>(
+                          onSelected: (value) async {
+                            if (value == 'delete') {
+                              appState.removeTrack(track.id);
+                            } else if (value == 'splitDay') {
+                              await _handleSplitByDay(appState, track);
+                            } else if (value == 'rename') {
+                              final controller = TextEditingController(text: track.name);
+                              final newName = await showDialog<String>(
+                                context: context,
+                                builder: (context) => AlertDialog(
+                                  title: Text(l10n.renameDialogTitle),
+                                  content: TextField(controller: controller, autofocus: true),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(context),
+                                      child: Text(l10n.cancel),
+                                    ),
+                                    FilledButton(
+                                      onPressed: () => Navigator.pop(context, controller.text),
+                                      child: Text(l10n.save),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (newName != null && newName.trim().isNotEmpty) {
+                                appState.renameTrack(track.id, newName.trim());
+                              }
+                            }
+                          },
+                          itemBuilder: (context) => [
+                            PopupMenuItem(value: 'rename', child: Text(l10n.renameMenuItem)),
+                            PopupMenuItem(value: 'splitDay', child: Text(l10n.splitByDayMenuItem)),
+                            PopupMenuItem(value: 'delete', child: Text(l10n.deleteMenuItem)),
+                          ],
+                        ),
+                  onLongPress: () => _toggleSelected(track.id),
+                  onTap: () {
+                    if (_selectionMode) {
+                      _toggleSelected(track.id);
+                    } else {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => TrackEditorScreen(trackId: track.id)),
+                      );
+                    }
+                  },
+                );
+              },
+            ),
+      bottomNavigationBar: _availableUpdate == null
+          ? null
+          : SafeArea(
+              top: false,
+              child: _UpdateBanner(
+                release: _availableUpdate!,
+                isUpdating: _isUpdating,
+                onUpdate: _openUpdateLink,
+                onDismiss: () => setState(() => _availableUpdate = null),
+              ),
+            ),
       floatingActionButton: _selectionMode
           ? FloatingActionButton.extended(
               onPressed: _selected.length >= 2 ? () => _mergeSelected(appState) : null,
